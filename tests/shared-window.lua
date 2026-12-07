@@ -75,7 +75,8 @@ local function exercise(metadataAPI, version, previousTab)
     local recruitDB, kosDB = { custom = {"saved ad"} }, { board = {"saved entry"} }
     local env = setmetatable({
         CreateFrame = create, UIParent = {}, UISpecialFrames = {}, SlashCmdList = {},
-        OlympusMytikasDB = { lastTab = previousTab },
+        -- A returning player: the first-run guide has already been shown once.
+        OlympusMytikasDB = { lastTab = previousTab, guideSeen = true },
         OlympusRecruitDB = recruitDB, KillOnSightDB = kosDB,
         OlympusRecruit_BuildUI = function() return recruit end,
         KillOnSight_BuildUI = function() return kos end
