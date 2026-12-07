@@ -12,7 +12,12 @@ Widget.__index = Widget
 -- Geometry, decoration and event registration are handled by the game client.
 for _, method in ipairs({
     "SetSize", "SetPoint", "ClearAllPoints", "SetHeight", "SetFrameStrata",
-    "SetClampedToScreen", "SetMovable", "EnableMouse", "RegisterForDrag", "RegisterEvent"
+    "SetClampedToScreen", "SetMovable", "EnableMouse", "RegisterForDrag", "RegisterEvent",
+    "SetAllPoints", "SetWidth", "SetFrameLevel", "SetToplevel", "RegisterForClicks",
+    "StartMoving", "StopMovingOrSizing", "SetTexture", "SetColorTexture", "SetVertexColor",
+    "SetBlendMode", "SetBackdropColor", "SetBackdropBorderColor", "SetFont", "SetFontObject",
+    "SetTextColor", "SetJustifyH", "SetJustifyV", "SetWordWrap", "SetMaxLetters",
+    "SetMaxLines", "SetTextInsets", "SetFocus"
 }) do
     Widget[method] = function() end
 end
@@ -26,6 +31,14 @@ function Widget:SetShown(value) self.shown = value end
 function Widget:SetAlpha(alpha) self.alpha = alpha end
 function Widget:SetAutoFocus(value) self.autoFocus = value end
 function Widget:HighlightText() self.selection = self.text end
+function Widget:GetText() return self.text end
+function Widget:GetName() return self.name end
+function Widget:GetParent() return self.parent end
+function Widget:IsShown() return self.shown end
+function Widget:SetChecked(value) self.checked = value end
+function Widget:GetChecked() return self.checked end
+function Widget:Enable() self.enabled = true end
+function Widget:Disable() self.enabled = false end
 function Widget:ClearFocus()
     self.focused = false
     self.scripts.OnEditFocusLost(self)
@@ -38,6 +51,9 @@ local function exercise(metadataAPI, version, previousTab)
         widgets[#widgets + 1] = widget
         function widget:CreateFontString()
             return create("FontString", nil, self)
+        end
+        function widget:CreateTexture()
+            return create("Texture", nil, self)
         end
         if template == "PortraitFrameTemplate" then
             widget.CloseButton = create("Button", nil, widget)
