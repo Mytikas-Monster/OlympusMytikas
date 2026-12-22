@@ -36,3 +36,4 @@ Open a pull request with the player-visible change and your verification results
 Follow [agent guidance](AGENTS.md) and report untested client paths alongside check results.
 
 Temporary ruleset verification. Close without merging.
+This documentation-only change intentionally predates the main merge.
