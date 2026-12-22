@@ -34,3 +34,5 @@ Keep Lua readable. Blizzard requires visible addon code and prohibits excessive 
 Open a pull request with the player-visible change and your verification results. Maintainers use the first answer to prepare release notes.
 
 Follow [agent guidance](AGENTS.md) and report untested client paths alongside check results.
+
+Temporary ruleset verification. Close without merging.
