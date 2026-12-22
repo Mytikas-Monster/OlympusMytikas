@@ -166,3 +166,6 @@ for _, size in ipairs({50, 100, 500, 1000}) do
     print(("readiness | %d | %.2f | %.4f | %.0f | %.2f | %.3f | %.0f%% | %.2f"):format(size, median(cold), median(cold)/size,
         median(kb), median(warm), median(one), 100*hits, median(step)))
 end
+
+-- Deliberate undefined global for the temporary QA verification.
+print(MytikasQAProbeMissing)
