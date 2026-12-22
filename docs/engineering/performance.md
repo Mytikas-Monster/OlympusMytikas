@@ -49,3 +49,5 @@ Lua 5.1.5, 15 rounds per size on 22 December 2026. Each synthetic member wears a
 | 1,000 | 68.11 / 1.19 | 80.34 | 25,183 | 9.86 | 0.114 | 100% | 1.76 |
 
 Cold resets the guild score cache, with item facts available. Allocation is the Lua heap increase with collection paused during the cold run, including temporary tables. Warm is the median time per lookup of the whole roster plus sort, averaged over ten passes per round. Each hit now compares actual item and variant values to catch in-place edits. One update averages 50 individual enchant invalidations and recomputations. Largest batch is the median of each round’s slowest timer callback, with at most ten members per batch. These CPU times exclude timer delays, rendering, real client APIs and network waits. They cannot establish game frame rates.
+
+Temporary strict status check verification for an outdated branch.
