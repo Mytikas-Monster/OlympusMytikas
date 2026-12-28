@@ -1,3 +1,17 @@
+Mytikas 2.5.3 for WoW Forever 1.60.1
+
+- Members: click Note or Officer Note to sort either way. Blank notes stay last.
+- One sortable Mytikas column shows the last reported version even while a
+  member is offline. Hover for the report date. A blank means no report yet.
+- Info & Log > Member History: search for a member's join date, time in the
+  guild, time in rank, promotions and demotions, including who made the change.
+- Maiar can view Leadership and run install checks. Posting from Leadership,
+  payments and permanent deletions remain restricted to the GM and Valar.
+
+Rank history and version reports are saved locally. Log dates are approximate.
+"Seen since" marks the earliest known date when the join is unavailable.
+Older promotions outside the available guild log cannot be reconstructed.
+
 Mytikas 2.5.2 for WoW Forever 1.60.1
 
 - Fixed a blank Raid Guide panel that could hide the entire map,

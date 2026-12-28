@@ -2,7 +2,7 @@ MYTIKAS
 ===============
 
 Press J and choose Mytikas for Start here, Recruit, Kill on Sight
-and Leadership (guild master and Valar). Use the top row for Bank,
+and Leadership (guild master, Valar and Maiar). Use the top row for Bank,
 Dickheads and Stats. The whole window uses the dark guild design.
 The minimap button and /mytikas open the same window on your last Mytikas page.
 Use J for Communities and actions that require Blizzard's guild controls.
@@ -171,7 +171,8 @@ NOTES
 - Right-click a player (or /om invite <name>): "Invite to <guild>" shows
   the /ginvite command ready to copy. This client takes no addon invite.
 - Mytikas > Leadership lists who has and has not installed the addon.
-  Only guild master and Valar ever see that tab.
+  The guild master, Valar and Maiar can view Leadership and run checks.
+  Only the guild master and Valar can post from that tab.
   /mytikas officers opens it. The same tab also credits who invited
   new members, read from the guild log; counts reset each month.
   Top recruiters shows joined of invited as a percentage.
@@ -179,4 +180,15 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Mytikas 2.5.2
+- Mytikas 2.5.3
+
+MEMBERS AND MEMBER HISTORY
+Click Note or Officer Note to reverse alphabetical order. Blanks stay last.
+Officer Note uses the game's existing viewing permission.
+The Mytikas column shows the last version reported here, even offline.
+Hover a member for the date. Blank means no report yet. Use Leadership's install check to request fresh reports.
+Info & Log > Member History: search by name for joins and rank changes.
+Seen since and at least are lower bounds. Dates from the game log are
+approximate. Earlier promotions outside the log cannot be reconstructed.
+Join dates use the existing guild sync. Rank and version observations are
+stored locally per guild and survive reloads. No member notes are modified.

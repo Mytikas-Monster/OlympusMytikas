@@ -202,9 +202,51 @@ local function SeenText(names)
 end
 
 -- The text of a feed row (News.Feed)
+-- Membership history is separate from the limited rolling news feed.
+local function HistoryRows(query)
+  local guild = not ns.Anon.on and not ns.Stress.on and ns.GuildData()
+  local book = guild and guild.memberHistory or {}
+  local today = ns.Tenure.Day(ns.Now())
+  local function stamp(day)
+    return date("%d %b %Y", day * 86400 + 43200)
+  end
+  local function duration(day, exact)
+    if not day then return "unknown" end
+    local n = math.max(0, today - day)
+    return (exact and "" or "at least ") .. n .. (n == 1 and " day" or " days")
+  end
+  local list, rows = {}, {}
+  local find = ns.Names.Lower(query or "")
+  for _, m in ipairs(ns.Roster.Members()) do
+    if find == "" or ns.Names.Lower(m.name):find(find, 1, true) then list[#list + 1] = m end
+  end
+  ns.Search.SortMembers(list, "name", false)
+  local function line(text, kind)
+    rows[#rows + 1] = { row = "history", text = text, kind = kind }
+  end
+  for _, m in ipairs(list) do
+    local h = book[m.key] or {}
+    local byHand = guild and guild.joinedByHand and guild.joinedByHand[m.key]
+    local joined = byHand and "Joined (manual): " or m.joinedExact and "Joined: " or "Seen since: "
+    line("|cffffd100" .. m.name .. "|r  /  " .. (m.rank or "?") .. "  /  In rank: " .. duration(h.since, h.confirmed))
+    line(joined .. (m.joinedDay and stamp(m.joinedDay) or "unknown") .. "  /  " .. duration(m.joinedDay, m.joinedExact), "join")
+    local promoted = false
+    for _, e in ipairs(h.events or {}) do
+      local up = e.kind == "promote"
+      local action = up and (promoted and "Promoted" or "Last promotion") or "Demoted"
+      line(stamp(ns.Tenure.Day(e.at)) .. "  " .. action .. " to " .. e.rank ..
+        (e.by ~= "" and (" by " .. e.by) or ""), e.kind)
+      promoted = promoted or up
+    end
+    if not promoted then line("No promotion recorded") end
+  end
+  return rows, #list
+end
+
 local function RowText(row)
   local L = ns.L
   local e = row.e
+  if row.row == "history" then return row.text end
   if row.row == "day" then return "|cffffd100" .. DayText(row.at) .. "|r" end
   if row.row == "block" then return BlockText(row) end
   if row.row == "seen" then return SeenText(row.w) end
@@ -469,7 +511,23 @@ local function Build(panel)
   view.Title = W.Text(log, "GameFontNormal", L.NEWS_TITLE)
   view.Title:SetPoint("TOPLEFT", 10, -8)
   view.LogCount = W.Text(log, "GameFontDisableSmall")
-  view.LogCount:SetPoint("TOPRIGHT", -10, -10)
+  view.HistoryButton = W.Button(log, "Member History", function()
+    view.history = not view.history
+    view.HistorySearch:ClearFocus()
+    view.Log:SetVerticalScroll(0)
+    view:RefreshLog()
+  end, 132)
+  view.HistoryButton:SetPoint("TOPRIGHT", -8, -2)
+  view.LogCount:SetPoint("RIGHT", view.HistoryButton, "LEFT", -8, 0)
+  view.HistoryLabel = W.Text(log, "GameFontNormalSmall", "Find member")
+  view.HistoryLabel:SetPoint("TOPLEFT", 10, -34)
+  view.HistorySearch = W.EditBox(log, 164)
+  view.HistorySearch:SetPoint("LEFT", view.HistoryLabel, "RIGHT", 12, 0)
+  view.HistorySearch:SetScript("OnTextChanged", function()
+    if view.history then view.Log:SetVerticalScroll(0); view:RefreshLog() end
+  end)
+  view.HistorySearch:Hide()
+  view.HistoryLabel:Hide()
   view.LogCount:SetJustifyH("RIGHT")
   view.newsFilter = "all"
   local filterNames = { all = L.NEWS_ALL, loot = L.NEWS_LOOT, legacy = L.NEWS_LEGACY, level = L.NEWS_LEVEL,
@@ -550,7 +608,7 @@ local function Build(panel)
       local r, g, b = QualityColor(e.q)
       row.Icon.Border:SetColorTexture(r, g, b, 1)
     end
-    local kind = item.row == "log" and item.line.kind or (e and not loot and e.k) or nil
+    local kind = item.kind or item.row == "log" and item.line.kind or (e and not loot and e.k) or nil
     row.Mark:ClearAllPoints()
     row.Mark:SetPoint("LEFT", 6 + indent, 0)
     row.Mark:SetKind(kind)
@@ -597,6 +655,25 @@ local function Build(panel)
   end
 
   function view:RefreshLog()
+    self.HistoryButton:SetText(self.history and "Back to news" or "Member History")
+    self.HistorySearch:SetShown(self.history == true)
+    self.HistoryLabel:SetShown(self.history == true)
+    self.LogFilter:SetShown(not self.history)
+    self.Title:SetText(self.history and "Member History" or L.NEWS_TITLE)
+    if self.history then
+      self.LogKinds:Hide()
+      local rows, total = HistoryRows(self.HistorySearch:GetText())
+      self.LogCount:SetText(total .. (total == 1 and " member" or " members"))
+      self.LogEmpty:SetText("No members found")
+      self.LogEmpty:SetShown(total == 0)
+      self.Log:ClearAllPoints()
+      self.Log:SetPoint("TOPLEFT", 8, -56)
+      self.Log:SetPoint("BOTTOMRIGHT", -28, 8)
+      self.feedRows = rows
+      self.Log:SetItems(rows)
+      return
+    end
+    self.LogEmpty:SetText(L.NEWS_NONE)
     local book = ns.GameNews.Fresh() or {}
     local entries, lines = ns.News.Sorted(book), self.logLines or EventLines()
     local counts = ns.News.Counts(entries, lines)
