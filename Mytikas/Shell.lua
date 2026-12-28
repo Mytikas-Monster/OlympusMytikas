@@ -61,7 +61,7 @@ end
 OM.SetKosEnabled = SetKosEnabled
 
 -- Saved variables are shared by alts. Never infer access from saved data.
-local function CurrentGuild(leadership)
+local function CurrentGuild(leadership, allowMaiar)
 	if IsInGuild() ~= true then return false end
 	local guild, rank, index = GetGuildInfo("player")
 	if issecretvalue and issecretvalue(guild) then return false end
@@ -75,7 +75,7 @@ local function CurrentGuild(leadership)
 		local key = OM.RankDragons and OM.RankDragons.RankKey and OM.RankDragons.RankKey(rank) or rank:lower()
 		return key == "eru iluvatar" or key == "guild master"
 	end
-	return rank:lower() == "valar"
+	return rank:lower() == "valar" or (allowMaiar == true and rank:lower() == "maiar")
 end
 
 function OM.HasGuildAccess()
@@ -83,18 +83,24 @@ function OM.HasGuildAccess()
 	return ok and allowed == true
 end
 
+-- KoS administration and Leadership guild posts stay GM/Valar only.
 local function IsOfficer()
-	local ok, allowed = pcall(CurrentGuild, true)
+	local ok, allowed = pcall(CurrentGuild, true, false)
 	return ok and allowed == true
 end
 OM.HasLeadershipAccess = IsOfficer
+
+local function CanViewLeadership()
+	local ok, allowed = pcall(CurrentGuild, true, true)
+	return ok and allowed == true
+end
 
 Navigation = function(key)
 	local x = 240
 	for _, spec in ipairs(TABS) do
 		local id, width = spec[1], spec[3]
 		local b = tabButtons[id]
-		local visible = (id ~= "officers" or IsOfficer()) and (id ~= "kos" or KosEnabled())
+		local visible = (id ~= "officers" or CanViewLeadership()) and (id ~= "kos" or KosEnabled())
 		if visible then
 			b:ClearAllPoints()
 			b:SetPoint("TOPLEFT", shell, "TOPLEFT", x, -6)
@@ -167,7 +173,7 @@ end
 
 local function Render(key)
 	if not OM.HasGuildAccess() then return end
-	if not pages[key] or (key == "officers" and not IsOfficer()) then key = "guide" end
+	if not pages[key] or (key == "officers" and not CanViewLeadership()) then key = "guide" end
 	if key == "kos" and not KosEnabled() then key = "recruit" end
 	local p = pages[key]
 	if not p then return shell end
@@ -263,7 +269,7 @@ function OM.BuildMytikasView(panel)
 		OnResize = function() Resize(panel) end,
 		Refresh = function(_, event)
 			if event == "ROSTER" or event == "GUILD" then
-				if active == "officers" and not IsOfficer() then Render("guide")
+				if active == "officers" and not CanViewLeadership() then Render("guide")
 				else Navigation(active) end
 			end
 		end,
@@ -313,7 +319,7 @@ OM.RegisterPage("guide", function(p)
 			"Press J to open the guild window. Drag the bottom-right corner to resize it.",
 			"The top row holds all guild tools, including Bank, Dickheads and Stats.",
 			"Choose Mytikas for Recruit and Kill on Sight. See Recruit & KoS above for help.",
-			"Leadership shows installs and monthly recruiter credits to the GM and Valar.",
+			"Leadership shows installs and monthly recruiter credits to the GM, Valar and Maiar.",
 			"GuildY is built in. Disable the separate GuildY addon if you still have it." },
 		{ "Find a guildmate or a crafter",
 			"Members: search by name or note. Click a column heading to sort the list.",
@@ -621,7 +627,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("Mytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.5.2" end
+	if type(v) ~= "string" or v == "" then v = "2.5.3" end
 	return v
 end
 
@@ -727,7 +733,7 @@ local function OnVersionReport(v, sender, dist)
 end
 
 -- ---- the officers' install check -------------------------------------------
--- GM/Valar only, and only ever shown on their own screens: the sweep ping
+-- GM/Valar/Maiar only, and only ever shown on their own screens: the sweep ping
 -- goes out like the ordinary version ask, installers answer it, and the
 -- list of online members who did NOT answer is built locally on the
 -- officer's client. Nothing naming anybody is ever sent anywhere.
@@ -789,7 +795,7 @@ local function RequestRoster()
 end
 
 local function FinishSweep()
-	if not IsOfficer() then return end
+	if not CanViewLeadership() then return end
 	if not sweepActive then return end
 	sweepActive = false
 	RequestRoster()
@@ -833,8 +839,8 @@ local function FinishSweep()
 end
 
 local function StartSweep()
-	if not IsOfficer() then
-		OM.Say("the Leadership tab is for the guild master and Valar only")
+	if not CanViewLeadership() then
+		OM.Say("the Leadership tab is for the guild master, Valar and Maiar only")
 		return false
 	end
 	if type(IsInGuild) ~= "function" or not IsInGuild() then
@@ -1104,7 +1110,7 @@ end
 local lastLogRead = -9999
 local recruitTicker = false
 local function ReadGuildLog()
-	if not IsOfficer() then return false end
+	if not CanViewLeadership() then return false end
 	if type(QueryGuildEventLog) ~= "function" or type(GetNumGuildEvents) ~= "function" or type(GetGuildEventInfo) ~= "function" then return false end
 	local now = VerNow()
 	if now - lastLogRead < 25 then return true end
@@ -1118,7 +1124,7 @@ local logScanPending = false
 local lastLogSig = nil
 
 local function FinishLogScan(events)
-	if not IsOfficer() then return end
+	if not CanViewLeadership() then return end
 	if #events == 0 then return end
 	local way = 1
 	if events[#events].hour ~= events[1].hour and events[#events].hour < events[1].hour then way = -1 end
@@ -1188,7 +1194,7 @@ local function FinishLogScan(events)
 end
 
 local function OnGuildLogUpdate()
-	if not IsOfficer() then return end
+	if not CanViewLeadership() then return end
 	if type(GetNumGuildEvents) ~= "function" or type(GetGuildEventInfo) ~= "function" then return end
 	if logScanActive then
 		logScanPending = true
@@ -1558,7 +1564,7 @@ local function OnVersionMessage(prefix, msg, dist, sender)
 	local sweepAsk = rest:sub(-2) == "\tS"
 	if kind ~= "Q" and kind ~= "V" and kind ~= "I" and kind ~= "P" then return end
 	if kind == "I" then
-		if dist ~= "GUILD" or not IsOfficer() then return end
+		if dist ~= "GUILD" or not CanViewLeadership() then return end
 		-- a recruit credit from another officer: v is the member key, the
 		-- rest after the tab is who invited them
 		local by = rest:match("\t(.+)$") or sender
@@ -1569,6 +1575,11 @@ local function OnVersionMessage(prefix, msg, dist, sender)
 	if kind == "P" then
 		RecordPosition(sender, rest)
 		return
+	end
+	-- Older clients send a second, deliberately low query during install checks.
+	if dist == "GUILD" and (kind == "V" or (kind == "Q" and v ~= "0.0.1"))
+		and OM.Roster and OM.Roster.NoteVersion and OM.HasGuildAccess() then
+		OM.Roster.NoteVersion(sender, v)
 	end
 	OnVersionReport(v, sender, dist)
 	if kind == "V" then
@@ -1633,7 +1644,7 @@ MytikasVersion = {
 	command = VersionCommand,
 	sweep = StartSweep,
 	finish = FinishSweep,
-	report = function() if IsOfficer() then return installReport end end,
+	report = function() if CanViewLeadership() then return installReport end end,
 	isOfficer = IsOfficer,
 	creditInvite = CreditInvite,
 	trackTick = TrackTick,
@@ -1643,11 +1654,11 @@ MytikasVersion = {
 	openmap = OnOpenMapPosition,
 	readLog = ReadGuildLog,
 	onLogUpdate = OnGuildLogUpdate,
-	credits = function() return IsOfficer() and RecruitDB().credits or {} end,
-	recruitStats = function() return IsOfficer() and RecruitDB().stats or {} end,
+	credits = function() return CanViewLeadership() and RecruitDB().credits or {} end,
+	recruitStats = function() return CanViewLeadership() and RecruitDB().stats or {} end,
 }
 
--- ---- the officers' page (guild master and Valar only) -----------------------
+-- ---- the officers' page (guild master, Valar and Maiar only) -----------------------
 OM.RegisterPage("officers", function(p)
 	local ink, sub = OM.INK, OM.SUB
 
@@ -1794,7 +1805,14 @@ OM.RegisterPage("officers", function(p)
 
 
 	officersRefresh = function()
-		if not IsOfficer() or (p.IsVisible and not p:IsVisible()) then return end
+		if not CanViewLeadership() or (p.IsVisible and not p:IsVisible()) then return end
+		if IsOfficer() then
+			postBtn:Show()
+			recPostBtn:Show()
+		else
+			postBtn:Hide()
+			recPostBtn:Hide()
+		end
 		pcall(ReadGuildLog)
 		for _, r in ipairs(rows) do r:Hide() r:SetParent(nil) end
 		rows = {}
@@ -1926,7 +1944,7 @@ do
 		elseif cmd == "stats" or cmd == "bank" then
 			OM.Show(cmd)
 		elseif cmd == "officers" or cmd == "installcheck" then
-			if IsOfficer() then OM.Show("officers") else OM.Say("the Leadership tab is for the guild master and Valar only") end
+			if CanViewLeadership() then OM.Show("officers") else OM.Say("the Leadership tab is for the guild master, Valar and Maiar only") end
 		elseif cmd == "track" then
 			TrackCommand(full:match("^%s*%S+%s+(%S*)") or "")
 		elseif cmd == "version" or cmd == "ver" then
@@ -1982,7 +2000,7 @@ parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 		end
 		if shell then
 			if not member then shell:Hide()
-			elseif active == "officers" and not IsOfficer() then Render("guide")
+			elseif active == "officers" and not CanViewLeadership() then Render("guide")
 			else Navigation(active) end
 		end
 		if OM.UI and OM.UI.CheckMembership then OM.UI.CheckMembership() end
