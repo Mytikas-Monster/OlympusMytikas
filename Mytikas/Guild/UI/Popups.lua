@@ -877,6 +877,9 @@ function UI.MemberTooltip(owner, m, hint)
   if spec and spec.icon then icons[#icons + 1] = card:Icon(spec.icon, 16) end
   if m.rank and m.rank ~= "" then who[#who + 1] = m.rank end
   card:Line(card:Text(table.concat(who, SEP), "GameTooltipText", TipInk("muted")), nil, { icons = icons, gap = 4, wrap = true })
+  local version, reported = ns.Roster.LastVersion(m)
+  local report = version and (version .. "  (last reported " .. date("%d %b %Y", reported) .. ")") or "no report yet"
+  card:Line(card:Text("Mytikas: " .. report, "GameTooltipText", TipInk("muted")))
   -- online and where, or when last seen
   local status
   if m.online then
@@ -897,8 +900,6 @@ function UI.MemberTooltip(owner, m, hint)
   local facts = {}
   local since = ns.Roster.TenureText(m, true)
   if since then facts[#facts + 1] = { L.MEMBER_SINCE, since } end
-  local guildy = UI.GuildyVersionText and UI.GuildyVersionText(m)
-  if guildy then facts[#facts + 1] = { L.COL_GUILDY, guildy } end
   do -- Mytikas: our marks, only for members our own client knows
     local om = rawget(_G, "Mytikas")
     if type(om) == "table" then

@@ -30,20 +30,19 @@ local COLUMNS = {
   { key = "zone", width = 120 },
   { key = "lastOnline", width = 70 },
   { key = "joined", width = 80 }, -- member since (Core/Tenure.lua); hidden until the player adds it
-  { key = "guildy", width = 46, desc = true },
-  { key = "mytikas", width = 56, desc = true }, -- Mytikas: the version our install sweep saw
+  { key = "guildy", width = 64, desc = true }, -- one Mytikas column, retaining saved layouts
   { key = "note", width = 210 },
   { key = "noteDate", width = 72 }, -- Mytikas: the date the note starts with
   { key = "officerNote", width = 200 }, -- only for those who may read officer notes
   { key = "myNote", width = 200 }, -- the player's own notes (Core/MyNotes.lua); hidden until the player adds it
 }
-local UNSORTED = { note = true, officerNote = true, myNote = true, mytikas = true }
+local UNSORTED = { myNote = true }
 local X_FROM = 60 -- a heading at least this wide has room for its x while customizing
 -- The columns the player can hide (settings.memberColumns[key] = false); level and name always stay.
 -- The last column that shows reaches to the right edge, whatever its width.
-UI.MEMBER_COLUMNS = { "class", "rank", "ilvl", "score", "zone", "lastOnline", "joined", "guildy", "mytikas", "note", "noteDate", "officerNote", "myNote" }
+UI.MEMBER_COLUMNS = { "class", "rank", "ilvl", "score", "zone", "lastOnline", "joined", "guildy", "note", "noteDate", "officerNote", "myNote" }
 -- The columns that only show once the player adds them (settings.memberColumns[key] = true)
-local OPTIONAL = { joined = true, class = true, myNote = true, mytikas = true }
+local OPTIONAL = { joined = true, class = true, myNote = true }
 local function ColumnOff(key)
   local chosen = ns.Settings().memberColumns
   if OPTIONAL[key] then return not (type(chosen) == "table" and chosen[key] == true) end
@@ -67,14 +66,10 @@ function UI.GuildyVersionText(m)
   return (cmp == -1 and "|cffff9933" or "|cff4ce64c") .. version .. "|r"
 end
 
--- Mytikas: the version a member runs, from OUR addon's install sweep (its OMVER wire).
--- What OUR client has seen: nothing for members we have not heard from.
+-- Only the last report from this guild member. Offline installs cannot be queried.
 function UI.MytikasVersionText(m)
-  local om = rawget(_G, "Mytikas")
-  local of = type(om) == "table" and om.MemberVersionOf or nil
-  if not of then return nil end
-  local ok, version = pcall(of, m.name)
-  if not ok or type(version) ~= "string" or version == "" then return nil end
+  local version = ns.Roster.LastVersion(m)
+  if not version then return nil end
   -- older than ours? our versions read 2.y.z; compare part by part
   local mine, theirs = {}, {}
   for n in (ns.Version():gsub("^v", "")):gmatch("%d+") do mine[#mine + 1] = tonumber(n) end
@@ -447,7 +442,7 @@ local function Build(panel)
     end
     if column.key == "joined" then W.Tooltip(button, L.MEMBER_SINCE, L.JOINED_TIP) end
     if column.key == "noteDate" then W.Tooltip(button, L.COL_NOTEDATE, L.COL_NOTEDATE_HINT) end -- Mytikas: the note's date
-    if column.key == "mytikas" then W.Tooltip(button, L.COL_MYTIKAS, L.COL_MYTIKAS_HINT) end
+    if column.key == "guildy" then W.Tooltip(button, L.COL_MYTIKAS, L.COL_MYTIKAS_HINT) end
     x = x + column.width + 6
     view.Headers[column.key] = button
   end
@@ -818,8 +813,7 @@ local function Build(panel)
     row.ScoreHit:SetShown(score and not view.hidden.score or false)
     c.lastOnline:SetText(ns.Roster.LastOnlineText(m))
     c.joined:SetText(ns.Roster.TenureText(m) or "")
-    c.guildy:SetText(UI.GuildyVersionText(m) or "")
-    c.mytikas:SetText(UI.MytikasVersionText(m) or "") -- Mytikas: our install sweep
+    c.guildy:SetText(UI.MytikasVersionText(m) or "")
     c.noteDate:SetText((ns.Search and ns.Search.NoteDateText and ns.Search.NoteDateText(m.note)) or "") -- Mytikas: the date the note starts with
     -- an empty note says so in orange, unless the options switched that off (settings.memberNoNote)
     local empty = ns.Settings().memberNoNote == false and "" or ("|cffff9a5a" .. L.NO_NOTE_CELL .. "|r")
@@ -1075,7 +1069,7 @@ local function Build(panel)
     local rankNames, noNote, noOfficerNote, byKey = {}, 0, 0, {}
     for _, m in ipairs(members) do
       byKey[m.key] = m
-      m.guildy = m.online and ns.Sync.UserVersion(m.name) or nil
+      m.guildy = ns.Roster.LastVersion(m)
       m.ilvl = ItemLevel(guild, m)
       m.mainKey = mains[m.key]
       m.score = ns.GameActivity.ScoreOf(m.key)
@@ -1114,6 +1108,9 @@ local function Build(panel)
         and (not self.noOfficerNote or not m.officerNote or m.officerNote == "") then
         kept[#kept + 1] = m
       end
+    end
+    if self.sort == "officerNote" and not self.viewOfficer then
+      self.sort, self.desc = "name", false
     end
     ns.Search.SortMembers(kept, self.sort, self.desc)
 
