@@ -156,6 +156,12 @@ function Search.NoteDateText(note)
   return string.format("%d/%d", mo, dy)
 end
 
+local function NoteKey(text)
+  if type(text) ~= "string" then return math.huge end
+  text = text:match("^%s*(.-)%s*$")
+  return text ~= "" and ns.Names.Lower(text) or math.huge
+end
+
 local GETTERS = {
   level = function(m) return tonumber(m.level) or 0 end,
   name = function(m) return ns.Names.Lower(m.name or "") end,
@@ -163,8 +169,11 @@ local GETTERS = {
   rank = function(m) return tonumber(m.rankIndex) or 99 end,
   class = function(m) return m.classFile or "" end,
   lastOnline = LastOnlineValue,
-  -- Guildy users first (set by the members tab: version, "" for an old Guildy), then by version text
-  guildy = function(m) return m.guildy and ("1" .. m.guildy) or "0" end,
+  -- Compare dotted numeric versions by component (2.10.0 follows 2.9.0).
+  guildy = function(m)
+    if not m.guildy or m.guildy == "" then return math.huge end
+    return (m.guildy:gsub("^v", ""):gsub("%d+", function(n) return string.rep("0", math.max(0, 24 - #n)) .. n end))
+  end,
   -- set by the members tab: the average item level
   ilvl = function(m) return m.ilvl or 0 end,
   -- set by the members tab: the activity score of the member's player, none below every score
@@ -173,6 +182,8 @@ local GETTERS = {
   joined = function(m) return m.joinedDay or math.huge end,
   -- Mytikas: the date a note starts with ("12/15 - ...") for the Date joined column;
   -- undated notes keep last in both directions (see SortMembers)
+  note = function(m) return NoteKey(m.note) end,
+  officerNote = function(m) return NoteKey(m.officerNote) end,
   noteDate = function(m) return NoteDateKey(m.note) or math.huge end,
 }
 
@@ -210,11 +221,11 @@ function Search.SortMembers(list, field, desc)
     value[m] = get(m)
     name[m] = ns.Names.Lower(m.name or "")
   end
-  if field == "noteDate" then
-    -- Mytikas: dated notes first in the chosen direction, undated ones last either way
+  if field == "guildy" or field == "noteDate" or field == "note" or field == "officerNote" then
+    -- Blank notes, missing dates and unknown versions always sort last.
     table.sort(list, function(a, b)
       local x, y = value[a], value[b]
-      local xd, yd = x < math.huge, y < math.huge
+      local xd, yd = x ~= math.huge, y ~= math.huge
       if xd ~= yd then return xd end
       if xd and x ~= y then
         if desc then return x > y end
