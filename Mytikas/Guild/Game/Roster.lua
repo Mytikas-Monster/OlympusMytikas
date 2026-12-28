@@ -73,16 +73,139 @@ function Roster.RequestSoon()
   Roster.Request(true)
 end
 
+-- This account's observations live alongside the existing per-guild join dates.
+-- Never let a saved report count as a live reply to a Leadership install check.
+local function HistoryGuild()
+  if not ns.Anon.on and not ns.Stress.on then return ns.GuildData() end
+end
+
+local function History(guild, key)
+  if type(guild.memberHistory) ~= "table" then guild.memberHistory = {} end
+  local h = guild.memberHistory[key]
+  if type(h) ~= "table" then h = {}; guild.memberHistory[key] = h end
+  return h
+end
+
+local pendingVersions, pendingGuild, refreshQueued = {}, nil, false
+local function SaveVersion(guild, key, version, at)
+  local h = History(guild, key)
+  local changed = h.version ~= version
+  h.version, h.reported = version, at
+  if changed and not refreshQueued and C_Timer and C_Timer.After then
+    refreshQueued = true
+    C_Timer.After(1, function()
+      refreshQueued = false
+      if HistoryGuild() == guild then ns.Fire("USERS") end
+    end)
+  end
+end
+
+-- Forever sometimes sends First-Realm instead of First Surname. Only use a
+-- first name if it identifies exactly one member of the current roster.
+local firstKeys = {}
+local function ResolveKey(name)
+  if ns.IsSecret(name) or type(name) ~= "string" or name == "" then return end
+  local key = ns.Names.Key(name)
+  if byKey[key] then return key end
+  if not name:find(" ", 1, true) then return firstKeys[ns.Names.Key(name:match("^[^%-]+") or name)] end
+end
+
+function Roster.NoteVersion(sender, version)
+  if ns.IsSecret(sender) or type(sender) ~= "string" or #sender > 100 or type(version) ~= "string"
+    or #version > 24 or not version:match("^v?%d+%.%d+%.%d+$") then return end
+  local guild = HistoryGuild()
+  if not guild then return end
+  local key = ResolveKey(sender)
+  if key then
+    SaveVersion(guild, key, version, ns.Now())
+  else
+    if pendingGuild ~= guild then pendingVersions, pendingGuild = {}, guild end
+    pendingVersions[sender] = { version, ns.Now() }
+  end
+end
+
+function Roster.LastVersion(m)
+  local guild = HistoryGuild()
+  local h = guild and type(guild.memberHistory) == "table" and guild.memberHistory[m.key]
+  if type(h) == "table" and type(h.version) == "string" and h.version:match("^v?%d+%.%d+%.%d+$")
+    and type(h.reported) == "number" and h.reported > 0 and h.reported <= ns.Now() then
+    return h.version, h.reported
+  end
+end
+
+local function NoteRanks(guild, changes)
+  if not guild then return false end
+  local today, changed = ns.Tenure.Day(ns.Now()), false
+  for _, m in ipairs(members) do
+    local h = History(guild, m.key)
+    local entry = guild.joined and guild.joined[m.key]
+    local start = entry and entry.x and entry.d
+    if start and ((h.join and start > h.join + ns.Tenure.REJOIN_DAYS)
+      or (not h.join and h.since and h.since < start)) then
+      h.events, h.rank, h.since, h.lastChange = nil, nil, nil, nil
+      if h.reported and ns.Tenure.Day(h.reported) < start then h.version, h.reported = nil, nil end
+    end
+    if start then h.join = start end
+    if m.rank and m.rank ~= "" and h.rank ~= m.rank then
+      h.rank, h.since, h.confirmed = m.rank, today, nil
+      changed = true
+    end
+    local events = h.events
+    local added = false
+    if changes[m.key] then
+      events = events or {}
+      for _, event in ipairs(changes[m.key]) do
+        if not start or ns.Tenure.Day(event.at) >= start then
+          -- The client reports an age rounded to hours. Match repeated reads
+          -- one-to-one so even identical actions within an hour survive.
+          local match
+          for _, old in ipairs(events) do
+            if not old.matched and old.kind == event.kind and old.rank == event.rank and old.by == event.by
+              and math.abs(old.at - event.at) < 3600 then match = old; break end
+          end
+          if match then match.matched = true
+          else
+            event.matched = true
+            events[#events + 1] = event
+            added = true
+          end
+        end
+      end
+      for _, e in ipairs(events) do e.matched = nil end
+    end
+    if added then
+      table.sort(events, function(a,b) return a.at > b.at end)
+      h.events, changed = events, true
+    end
+    local latest = events and events[1]
+    if latest and latest.rank == h.rank and (not h.lastChange or latest.at > h.lastChange) then
+      h.since, h.confirmed, h.lastChange = ns.Tenure.Day(latest.at), true, latest.at
+      changed = true
+    end
+  end
+  return changed
+end
+
 local function ReadEventLog()
+  joined, inLog = {}, {}
+  local changes, now = {}, ns.Now()
   local count = ns.Try(rawget(_G, "GetNumGuildEvents")) or 0
   local getInfo = rawget(_G, "GetGuildEventInfo")
-  if not getInfo then return end
+  if not getInfo then return changes end
   for i = 1, count do
-    local ok, kind, player1, player2, _, years, months, days, hours = pcall(getInfo, i)
+    local ok, kind, player1, player2, rank, years, months, days, hours = pcall(getInfo, i)
     if ok and type(kind) == "string" then
       local ago = ns.Census.DaysOffline(years, months, days, hours) or 0
-      if kind == "join" and player1 then
-        local key = ns.Names.Key(player1)
+      if (kind == "promote" or kind == "demote") and ns.Census.DaysOffline(years, months, days, hours) then
+        local key = ResolveKey(player2)
+        if key and not ns.IsSecret(rank) and not ns.IsSecret(player1) then
+          changes[key] = changes[key] or {}
+          table.insert(changes[key], { kind = kind, at = math.floor(now - ago * 86400),
+            rank = type(rank) == "string" and rank or "?", by = ns.Names.Normalize(player1) })
+        end
+      end
+      if kind == "join" and ResolveKey(player1) then
+        local key = ResolveKey(player1)
         if not joined[key] or ago < joined[key] then joined[key] = ago end
       end
       -- whoever a line names was in the guild that day (the one who invited, promoted, was promoted ...)
@@ -94,6 +217,7 @@ local function ReadEventLog()
       end
     end
   end
+  return changes
 end
 
 -- Since when each member is in the guild (Core/Tenure.lua): a join the event log names is remembered
@@ -268,7 +392,14 @@ function Roster.Scan()
   local before = { members, byKey, byGuid }
   members, byKey, byGuid = list, keys, guids
   lap("scan roster:", "read members")
-  ReadEventLog()
+  firstKeys = {}
+  for _, m in ipairs(members) do
+    local first = m.key:match("^%S+")
+    if first then
+      if firstKeys[first] == nil then firstKeys[first] = m.key else firstKeys[first] = false end
+    end
+  end
+  local changes = ReadEventLog()
   local joinsChanged = false -- (on tables kept from the scan before, which the comparison below cannot see)
   for _, m in ipairs(members) do
     local ago = joined[m.key]
@@ -282,6 +413,7 @@ function Roster.Scan()
     local keep = {}
     for key in pairs(priorKeys) do keep[key] = true end
     for key in pairs(byKey) do keep[key] = true end
+    if type(guild.memberHistory) == "table" then ns.Tenure.Prune(guild.memberHistory, keep) end
     ns.Store.Prune(guild, keep)
     ns.Tenure.Prune(ns.Tenure.Book(guild), keep)
     if type(guild.joinedByHand) == "table" then ns.Tenure.Prune(guild.joinedByHand, keep) end
@@ -295,7 +427,22 @@ function Roster.Scan()
     if ns.GameReadiness and ns.GameReadiness.Supported() and type(guild.raidRoles) == "table" then ns.Gear.Prune(guild.raidRoles, keep) end
   end
   pruneGuild, priorKeys = guild, #members > 0 and byKey or nil
+  local build = rawget(_G, "MytikasVersion")
+  if guild and UnitName and build and build.mine then
+    local me = Roster.Me()
+    if me then SaveVersion(guild, me.key, build.mine, ns.Now()) end
+  end
+  if guild and #members > 0 and pendingGuild then
+    if guild == pendingGuild then
+      for sender, report in pairs(pendingVersions) do
+        local key = ResolveKey(sender)
+        if key and (History(guild, key).reported or 0) < report[2] then SaveVersion(guild, key, report[1], report[2]) end
+      end
+    end
+    pendingVersions, pendingGuild = {}, nil
+  end
   if NoteJoins(guild) then joinsChanged = true end
+  if NoteRanks(guild, changes) then joinsChanged = true end
   lap("scan roster:", "event log and prune")
   -- professions mentioned in public and officer notes ("Herb/ Alch")
   local notesChanged = false

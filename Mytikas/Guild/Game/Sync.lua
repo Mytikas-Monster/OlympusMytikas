@@ -1332,6 +1332,8 @@ function Sync.OnAddonMessage(prefix, text, channel, sender)
   -- what the handlers fire while this is set redraws the open tab once a second, not per message (UI/Main.lua)
   Sync.receiving = true
   arriving = began
+  -- The same persisted record as OMVER, even for members who only send guild sync.
+  if envelope.v then ns.SafeCall(ns.Roster.NoteVersion, sender, envelope.v) end
   ns.SafeCall(MarkUser, name, envelope.v)
   local handler = HANDLERS[envelope.t]
   if envelope.t ~= "SUM" and envelope.t ~= "BANK" then Debug("received %s from %s", tostring(envelope.t), name) end
