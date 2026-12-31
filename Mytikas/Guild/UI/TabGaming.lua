@@ -1,3 +1,4 @@
+-- luacheck: globals MytikasDB
 -- Guild-only lobby and match view. Practice remains local.
 local _, ns = ...
 local W, S, Names = ns.Widgets, ns.Summit, ns.Names
