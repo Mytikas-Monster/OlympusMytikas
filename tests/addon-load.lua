@@ -394,7 +394,7 @@ do
     local invites = 0
     env.C_ChatInfo.SendAddonMessage = function(prefix, payload, channel, target)
         if payload:match("^I ") then
-            assert(prefix == "MtkSummit2" and channel == "WHISPER" and target == guest.fullName)
+            assert(prefix == "MtkSummit3" and channel == "WHISPER" and target == guest.fullName)
             assert(payload:match(" 250$"))
             invites = invites + 1
         end
