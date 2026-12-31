@@ -383,6 +383,50 @@ do
 end
 fire("PLAYER_ENTERING_WORLD", true, false)
 
+-- A roster invitation must address the real character and the original lobby.
+do
+    local roster, ui, widgets = ns.Roster, ns.UI, ns.Widgets
+    local oldFind, oldMember, oldMenu = roster.Find, roster.IsMember, widgets.OpenMenu
+    local oldSend, oldPrint = env.C_ChatInfo.SendAddonMessage, ns.Print
+    local guest = {name="Alias", fullName="Bran-Stone", key="bran stone", online=true, classFile="MAGE"}
+    roster.Find = function(name) if ns.Names.Same(name, guest.fullName) then return guest end end
+    roster.IsMember = function(name) return name == ns.PlayerName() or roster.Find(name) ~= nil end
+    local invites = 0
+    env.C_ChatInfo.SendAddonMessage = function(prefix, payload, channel, target)
+        if payload:match("^I ") then
+            assert(prefix == "MtkSummit2" and channel == "WHISPER" and target == guest.fullName)
+            assert(payload:match(" 250$"))
+            invites = invites + 1
+        end
+        return true
+    end
+    ns.Print = function() end
+    local action
+    widgets.OpenMenu = function(_, items)
+        for _,item in ipairs(items) do
+            if item.text == "Invite Summit Roll" then action = item.onClick end
+        end
+    end
+    local net = ns.Summit.Network(function() end)
+    net:Host("Duel", "Classic", 1000, 1, 250)
+    ui.MemberMenu(guest, {})
+    assert(type(action) == "function", "host has a roster invite")
+    guest.online = false
+    action()
+    assert(invites == 0, "offline click ignored")
+    guest.online = true
+    action()
+    assert(invites == 1 and #net.room.names == 1, "invite does not seat or charge the guest")
+    net:Leave()
+    net:Host("Duel", "Classic", 1000, 1, 250)
+    net.nextInvite = {}
+    action()
+    assert(invites == 1, "old menu cannot invite to a replacement table")
+    net:Leave()
+    roster.Find, roster.IsMember, widgets.OpenMenu = oldFind, oldMember, oldMenu
+    env.C_ChatInfo.SendAddonMessage, ns.Print = oldSend, oldPrint
+end
+
 -- ---------------------------------------------------------------- checks
 local OM = env.Mytikas
 assert(type(OM) == "table", "the namespace is published as _G.Mytikas")
