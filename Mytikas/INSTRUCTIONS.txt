@@ -3,7 +3,7 @@ MYTIKAS
 
 Press J and choose Mytikas for Start here, Recruit, Kill on Sight
 and Leadership (guild master, Valar and Maiar). Use the top row for Bank,
-Dickheads and Stats. The whole window uses the dark guild design.
+Dickheads, Stats and Gaming. The whole window uses the dark guild design.
 The minimap button and /mytikas open the same window on your last Mytikas page.
 Use J for Communities and actions that require Blizzard's guild controls.
 
@@ -83,6 +83,64 @@ DICKHEADS (THE BIG BOOK OF DICKHEADS)
 - The book syncs over guild chat like the board (it follows the
   KoS ON/OFF pill). No gold, no bounty - the warning, not the purse.
 
+GAMING (Summit Roll)
+--------------------
+- Open J > Gaming or type /mytikas gaming. Access stays guild-locked:
+  during the merger, members of Mytikas and Olympus Mytikas can play.
+  Everyone at a table needs Mytikas 3.1.0 - the game speaks a new
+  message prefix, so older versions cannot join the same table.
+- Modes: Practice (private, against a bot), Duel (2 players), Table
+  (2-40 players) or Teams (4-40, even number, Gold vs Navy sides).
+  Tables seat up to 40 players; use Next seats to page through them.
+- Pick a rule from the rules menu; every rule has a description:
+  Classic: your roll sets the next ceiling, a 1 costs a life.
+  Two Lives: Classic with two lives. Elimination: Classic with one
+  life, the Table-mode label for it. Cursed 7: a 1 or a 7 costs a
+  life. High Roller: the highest roll scores a point, tied leaders
+  re-roll, the first side to two points wins. Hot Potato: a fuse
+  counts down each roll, hitting 0 costs a life, and so does a 1.
+  Avalanche: the next ceiling is at most half the previous, minimum
+  2. Sudden Death (Table only): the first player to roll 1 loses and
+  all survivors win. The Start and Lives buttons set the starting
+  ceiling and the lives per player.
+- Host: choose the mode, rule and settings, set Bet (gold per
+  player, 0 = free) and click Open table. The lobby shows the stake
+  and the pot. Invite players by full name or invite your target,
+  shuffle seats, or click a guest's seat to move or remove them
+  before the match. The host starts it when the seats are ready.
+- Guests: click Find tables, then click the host's row in Guild
+  tables. A staked table shows its stake; confirm it before joining.
+  Any table can also be watched: spectators see everything but
+  cannot roll, bet, or have results recorded for them.
+- Same guild: no group needed. Mixed guilds: join the same party or
+  raid, stay grouped and use Find tables. Zones and layers can differ.
+- Mixed guilds without a group: both players open Gaming and use /who
+  to find each other. Narrow each search to a single result. The host
+  opens the table and clicks Check /who first. The guest clicks Find
+  via /who, then the host's row. Repeat for each cross-guild guest.
+  Who checks expire after five minutes. If play pauses, both players
+  repeat /who, click Check /who, then Sync. Stay grouped to avoid this.
+- Hidden guild messages and addon whispers sync turns and results.
+  Click Sync if you miss an update.
+- Click Roll on your turn. The host's addon generates random results
+  locally and shares them with everyone at the table. Summit Roll uses
+  no Blizzard rolls and posts nothing in chat. Play with a host you
+  trust.
+- Gold bets are paid by hand: after the match, each loser pays the
+  winner the stake by WoW trade. The addon never moves gold. In a
+  staked Duel, after round 1 either player may offer Double or
+  nothing; both must agree. The same winner twice means the loser
+  pays double the stake in total; split wins mean nobody owes.
+- Records (right panel): Roll log lists the live rolls of the
+  current match. Rivals shows standings, your record, streaks, net
+  gold, points and tiebreaks; click a player for the head-to-head.
+  Results lists finished matches, filterable by mode and rule; click
+  a match for its details and a local Mark paid note you set after
+  paying by trade. The newest 50 multiplayer matches are stored on
+  your computer only. Practice games don't count.
+- Guests can click Leave table. The host can click Close table.
+  Rematch rotates the starting player.
+
 GUILD TABS
 ----------
 - Overview: levels, classes, last online, joins and departures.
@@ -144,6 +202,7 @@ COMMANDS
 /mytikas track on|off   share your live location with guildmates
 /mytikas stats         open the guild Stats tab
 /mytikas bank          open the guild Bank tab
+/mytikas gaming        open Summit Roll
 /bog           open the Big Book (the Dickheads tab)
 /bog add <name> <1-5> <reason>  write a name in the book
 /bog add       write your current target in the book
@@ -186,7 +245,7 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Mytikas 3.0.1
+- Mytikas 3.1.0
 
 MEMBERS AND MEMBER HISTORY
 Click Note or Officer Note to reverse alphabetical order. Blanks stay last.

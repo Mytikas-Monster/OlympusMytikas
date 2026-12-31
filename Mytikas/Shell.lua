@@ -60,13 +60,18 @@ local function SetKosEnabled(on)
 end
 MtkAddon.SetKosEnabled = SetKosEnabled
 
+-- One merger switch for guild access and cross-guild game verification.
+local MERGER_ACTIVE = true
+function MtkAddon.MergerGuildAllowed(guild)
+	return guild == "Mytikas" or (MERGER_ACTIVE and guild == "Olympus Mytikas")
+end
+
 -- Saved variables are shared by alts. Never infer access from saved data.
 local function CurrentGuild(leadership, allowMaiar)
 	if IsInGuild() ~= true then return false end
 	local guild, rank, index = GetGuildInfo("player")
 	if issecretvalue and issecretvalue(guild) then return false end
-	-- Temporary merger access. Remove the second name after the transition.
-	if guild ~= "Mytikas" and guild ~= "Olympus Mytikas" then return false end
+	if not MtkAddon.MergerGuildAllowed(guild) then return false end
 	if not leadership then return true, guild end
 	if issecretvalue and (issecretvalue(rank) or issecretvalue(index)) then return false end
 	if type(rank) ~= "string" or not rank:find("%S") or type(index) ~= "number"
@@ -239,7 +244,7 @@ local function Render(key)
 	return shell
 end
 -- Old shortcuts and saved page keys now select the canonical guild tabs.
-local guildTabs = { book = "blacklist", bank = "bank", stats = "stats", raid = "raidguide" }
+local guildTabs = { book = "blacklist", bank = "bank", stats = "stats", raid = "raidguide", gaming = "gaming" }
 local requested
 function MtkAddon.Show(key)
 	if not MtkAddon.HasGuildAccess() then return end
@@ -635,7 +640,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("Mytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "3.0.1" end
+	if type(v) ~= "string" or v == "" then v = "3.1.0" end
 	return v
 end
 
@@ -1949,7 +1954,7 @@ do
 			MtkAddon.Show("guide")
 		elseif cmd == "book" or cmd == "bog" or cmd == "dickheads" then
 			MtkAddon.Show("book")
-		elseif cmd == "stats" or cmd == "bank" then
+		elseif cmd == "stats" or cmd == "bank" or cmd == "gaming" then
 			MtkAddon.Show(cmd)
 		elseif cmd == "officers" or cmd == "installcheck" then
 			if CanViewLeadership() then MtkAddon.Show("officers") else MtkAddon.Say("the Leadership tab is for the guild master, Valar and Maiar only") end
