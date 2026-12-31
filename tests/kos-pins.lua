@@ -74,4 +74,112 @@ fire("PLAYER_ENTERING_WORLD")
 check(350, "oldest pin missing before trim")
 ns.AddKill("Player-1-11114444", "New", "MAGE", "death")
 check(nil, "board trim left a pin")
+
+-- Exercise the real map provider and minimap draw loop, not just registration.
+store.entries = {}
+local enemy = row(guid, "Example", 1001)
+store.entries[guid] = enemy
+local original = ns.RowFor(enemy)
+local visible, hostile = false, true
+env.UnitExists = function(unit) return unit == "player" or (visible and unit == "nameplate1") end
+env.UnitIsVisible = env.UnitExists
+env.UnitCanAttack = function() return hostile end
+env.UnitGUID = function(unit) return unit == "nameplate1" and guid or unitGUID(unit) end
+env.C_Map.GetPlayerMapPosition = function(_, unit)
+    if unit == "player" then return {x=0.5, y=0.5} end
+end
+local function draw()
+    library.updateFrame:GetScript("OnUpdate")(library.updateFrame, 1.1)
+end
+visible, hostile = true, false
+fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+check(nil, "friendly player produced a sighting")
+hostile = true
+fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+check(500, "visible KoS enemy did not create a nearby pin")
+local pair = pins.active[1]
+assert(pair.spot.kind == "nearby" and pair.spot.y == 500)
+assert(pair.world.estimate:IsShown() and pair.mini.estimate:IsShown())
+assert(ns.RowFor(enemy) == original and not enemy.spot, "observer position leaked into shared data")
+draw()
+assert(pair.mini:IsShown(), "nearby pin registered but invisible")
+local lines = {}
+env.GameTooltip.AddLine = function(_, line) lines[#lines+1] = line end
+pair.mini:GetScript("OnEnter")(pair.mini)
+assert(table.concat(lines):lower():find("approximate"), "missing approximate location label")
+env.WorldMapFrame.id = 947
+env.WorldMapFrame.provider:RefreshAllData()
+assert(env.WorldMapFrame.placed[pair.world], "missing pin on Azeroth map")
+env.WorldMapFrame.id = 1429
+env.WorldMapFrame.provider:RefreshAllData()
+
+env.C_Map.GetPlayerMapPosition = function() return {x=0.53, y=0.51} end
+fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+check(530, "exact sighting did not replace nearby estimate")
+assert(pins.active[1].spot.kind == "exact" and ns.RowFor(enemy) == original)
+assert(not pair.world.estimate:IsShown() and not pair.mini.estimate:IsShown())
+now = now + 120
+fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+check(530, "repeat sighting missing")
+assert(pins.active[1].spot.at == now, "same point did not renew expiry")
+visible = false
+now = now + 1799
+check(530, "pin expired early")
+now = now + 1
+check(nil, "live sighting did not expire at 30 minutes")
+
+-- A guild death report can arrive before its board row.
+store.entries = {}
+local report = {kguid=guid, kname="Example", vname="Witness", at=now, spot=spot(480, "nearby")}
+assert(ns.ApplyDeath(ns.ParseDeath(ns.DeathRow(report))))
+check(480, "guild death report missing from map")
+assert(not store.entries[guid], "display-only report created a kill")
+ns.ApplyEntry(row(guid, "Example", 1002, spot(750)), "Witness")
+check(750, "duplicate or incorrect pin after board sync")
+draw()
+assert(not pins.active[1].mini:IsShown(), "out-of-range pin on minimap")
+store.removed[guid] = 1003
+store.entries[guid] = nil
+fire("PLAYER_ENTERING_WORLD")
+check(nil, "report restored a deleted pin")
+
+-- Recover when just one of the map providers initially rejects a pin.
+store.deaths, store.removed = {}, {}
+local addWorld = library.AddWorldMapIconMap
+library.AddWorldMapIconMap = function() return false end
+ns.ApplyEntry(row(guid, "Example", 1100, spot(490)), "Witness")
+tick(1)
+assert(pins.worldCount == 0 and pins.miniCount == 1, "expected partial registration")
+library.AddWorldMapIconMap = addWorld
+env.GetTime = function() return 1006 end
+check(490, "failed world map registration never retried")
+local guild = env.GetGuildInfo
+env.GetGuildInfo = function() return "Other Guild", "Member", 3 end
+fire("GUILD_ROSTER_UPDATE")
+check(nil, "access loss kept the pin")
+env.GetGuildInfo = guild
+fire("GUILD_ROSTER_UPDATE")
+check(490, "restored guild access did not restore pins")
+
+-- Check target and mouseover independently of nameplates. A fresh guild
+-- estimate must supersede an old exact location, even on an equal stamp.
+now = now + 1
+ns.ApplyEntry(row(guid, "Example", 1100, spot(505, "nearby")), "Witness")
+check(505, "older exact spot hid a newer estimate")
+env.UnitExists = function() return true end
+env.UnitIsVisible = function() return true end
+env.UnitGUID = function(unit) return unit == "player" and unitGUID(unit) or guid end
+local x = 0.55
+env.C_Map.GetPlayerMapPosition = function() return {GetXY=function() return x, 0.5 end} end
+fire("PLAYER_TARGET_CHANGED")
+check(550, "target did not update the pin")
+x = 0.6
+fire("UPDATE_MOUSEOVER_UNIT")
+check(600, "mouseover did not update the pin")
+local wire = ns.RowFor(ns.Entry(guid))
+assert(ns.ParseEntry(wire).spot.x == 505, "local sighting changed the guild report")
+env.UnitIsVisible = function() return false end
+x = 0.7
+fire("PLAYER_TARGET_CHANGED")
+check(600, "invisible target changed the pin")
 print("PASS: automatic KoS pin updates, removal and expiry")
