@@ -146,10 +146,75 @@ end
 
 -- Listen at login, even if the player hasn't opened the lazy-loaded tab.
 local network
+local invitePanel
+local function currentOffer(offer)
+  local ad=network.ads[offer.id]
+  if network.room or network.joining or not network:Ready() or not ad or ad.watchOnly
+      or GetTime()-offer.at>=60 or not Names.Same(ad.host,offer.host)
+      or ad.stake~=offer.stake or ad.mode~=offer.mode or ad.rule~=offer.rule
+      or ad.cap~=offer.cap or ad.lives~=offer.lives then return end
+  return ad
+end
+
+local function showOffer(ad)
+  if not invitePanel then
+    local box=W.Box(UIParent)
+    invitePanel=box
+    box:SetSize(426,214)
+    box:SetPoint("CENTER",UIParent,"CENTER",0,100)
+    box:SetFrameStrata("DIALOG")
+    box:SetClampedToScreen(true)
+    box:EnableMouse(true)
+    line(box,17,"SUMMIT ROLL INVITATION",17,"accent",true)
+    box.host=line(box,49,"",15,"heading",true)
+    box.rules=line(box,76,"",13,"muted")
+    box.bet=line(box,103,"",15,"accent",true)
+    box.note=line(box,127,"",12,"heading")
+    local function dismiss()
+      box.offer=nil
+      box:Hide()
+    end
+    local decline=W.Button(box,"Decline",function()
+      if box.offer then box.offer.invited=nil end
+      dismiss()
+    end,160)
+    decline:SetPoint("BOTTOMRIGHT",-34,20)
+    local join=W.Button(box,"Join Table",function()
+      local offer=box.offer
+      local current=offer and currentOffer(offer)
+      dismiss()
+      if not current then S.Notify("This invitation has expired. Find tables to refresh.");return end
+      ns.UI.OpenGuildTab("gaming")
+      network:Join(current,offer.stake)
+      if not network.joining and not network.room then S.Notify("Could not join. Check membership and refresh the list.") end
+    end,160)
+    join:SetPoint("BOTTOMLEFT",34,20)
+    join:SetHeight(32);decline:SetHeight(32)
+    box:SetScript("OnUpdate",function()
+      if box.offer and not currentOffer(box.offer) then dismiss() end
+    end)
+  end
+  local box=invitePanel
+  local host=ns.Anon.Name(ad.host)
+  S.Notify(host.." invited you to a "..ad.mode.." table.")
+  -- Never replace the offer underneath a pending click.
+  if box.offer and currentOffer(box.offer) then
+    S.Notify("Open Gaming to see additional invitations.")
+    return
+  end
+  box.offer=ad
+  box.host:SetText(host.." invited you to play")
+  box.rules:SetText(ad.mode.."   /   "..S.RuleLabel(ad.mode,ad.rule,ad.lives).."   /   Start: "..ad.cap.."   /   Lives: "..ad.lives)
+  box.bet:SetText(ad.stake>0 and S.Biscuits(ad.stake).." per player" or "Free table")
+  box.note:SetText(ad.stake>0 and "Join Table accepts this bet. Settle manually by trade." or "No bet required.")
+  box:Show()
+  network:Send("Y "..ad.id,ad.host)
+end
+
 local function connect()
   if not network then
-    network=S.Network(function(reason)
-      if reason=="invite" then ns.Print("Table invitation received. Open Gaming to join.") end
+    network=S.Network(function(reason,_,ad)
+      if reason=="invite" then showOffer(ad) end
     end)
   end
   return network
@@ -194,7 +259,8 @@ local function Build(panel)
   for _,ad in ipairs(net:List()) do
     if ad.invited then browsing=true; break end
   end
-  net.changed=function(reason,msg)
+  net.changed=function(reason,msg,ad)
+    if reason=="invite" then showOffer(ad);return end
     local r = net.room
     if reason=="state" then
       chosen=nil
@@ -213,12 +279,9 @@ local function Build(panel)
           S.Record(game,history)
           local result=history[1]
           result.when,result.match=time(),key
-          for _,p in ipairs(result.players) do
-            if Names.Same(p.name,ns.PlayerName()) then result.netGold=S.NetCopper(result,p)/10000 end
-          end
           if r.originalWinner then
             result.double=true
-            result.totalDue=r.originalWinner==game.winner and result.netGold*2 or 0
+            result.totalDue=r.originalWinner==game.winner and result.stake*2 or 0
             local prior=history[2]
             if prior and prior.match==r.id..":1" then prior.rolledOver,prior.paid=true,nil end
           end
@@ -229,9 +292,6 @@ local function Build(panel)
       game,names,browsing=nil,{ns.PlayerName()},false
       chosen,firstSeat,lastTurn=nil,1,nil
       if bet then bet:SetText("0") end
-    elseif reason=="invite" and not game and not net.room then
-      browsing,firstAd=true,1
-      if ns.Print then ns.Print(msg or "Table invitation received. Open Gaming to join.") end
     elseif reason=="list" and not browsing then return
     elseif reason=="access" then
       if draw and panel:IsVisible() then draw() end
@@ -303,13 +363,13 @@ local function Build(panel)
   end,86))
   W.Tooltip(startCap,"Starting roll","Click to cycle through 100, 1,000 and 10,000.")
   W.Tooltip(hearts,"Lives per player","Click to cycle through one, two or three lives.")
-  page:Left(text(page.Bar,"Bet (gold)",13,"accent",true),18)
+  page:Left(text(page.Bar,"Mana Biscuits",13,"accent",true),12)
   bet=page:Left(W.EditBox(page.Bar,76,true),9)
   bet:SetMaxLetters(5)
   bet:SetText("0")
   bet:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
   bet:SetScript("OnEditFocusGained",function(self) self:HighlightText() end)
-  W.Tooltip(bet,"Gold per player","Choose Duel, Table or Teams. Enter whole gold before opening the table. 0 means free. Pay by trade after the game; the addon never moves gold.")
+  W.Tooltip(bet,"Mana Biscuits per player","MB = Mana Biscuits. Enter a whole number before opening the table. 0 means free. Trade items manually after the game.")
   local function amount()
     return math.min(99999,math.max(0,math.floor(tonumber(bet:GetText()) or 0)))
   end
@@ -374,7 +434,7 @@ local function Build(panel)
     end,function()
       if not browsing then return "Move a guest or remove them from the table." end
       local ad=ads[firstAd+i-1]
-      if ad then return S.RuleLabel(ad.mode,ad.rule,ad.lives).."   /   Start: "..ad.cap.."   /   Lives: "..ad.lives.."   /   Bet: "..ad.stake.."g" end
+      if ad then return S.RuleLabel(ad.mode,ad.rule,ad.lives).."   /   Start: "..ad.cap.."   /   Lives: "..ad.lives.."   /   Bet: "..S.Biscuits(ad.stake) end
     end)
   end
   local seatTip = line(left,298,"",12,"muted")
@@ -387,7 +447,7 @@ local function Build(panel)
     if name=="" then name=Names.FromUnit(UnitName("target")) end
     if name=="" then refresh("Type a full name or target a player."); return end
     inviteName:ClearFocus()
-    net:Invite(name)
+    if not net:Invite(name) then refresh("Could not invite. Check the name or try again in 10 seconds.") end
   end
   inviteName:SetScript("OnEnterPressed",invite)
   local inviteButton=W.Button(left,"Invite",invite,90)
@@ -405,7 +465,7 @@ local function Build(panel)
     net:Find()
   end,136)
   find:SetPoint("BOTTOMLEFT",14,16)
-  W.Tooltip(find,"Guild games","Find hosts in your guild and in the other guild in your party or raid. During a match, Sync refreshes the table.")
+  W.Tooltip(find,"Guild games","Search your guild and check the partner guild using /who. Allow a few seconds. If a host is missing, group up or use Find via /who.")
   local who = W.Button(left,"Find via /who",function()
     if net.room then
       local name=net:Who()
@@ -500,7 +560,7 @@ local function Build(panel)
   local double=W.Button(arena,"Double or nothing",function() net:Double() end,178)
   double:SetHeight(36)
   double:SetPoint("LEFT",play,"RIGHT",8,0)
-  W.Tooltip(double,"Double or nothing","Both players must agree before paying. Win twice and collect twice the bet. Split the wins and nobody owes gold.")
+  W.Tooltip(double,"Double or nothing","Both players must agree. Win twice and collect twice the bet. Split the wins and nobody owes biscuits.")
 
   records=S.Records(right,history,shown)
 
@@ -551,7 +611,7 @@ local function Build(panel)
           row.name:SetWidth(140)
           row.name:SetText(shown(ad.host))
           row.name:SetTextColor(W.InkRGB("heading"))
-          row.stat:SetText(ad.mode.."  "..ad.count.."  "..(ad.watchOnly and "Watch" or ad.stake>0 and ad.stake.."g" or "Free"))
+          row.stat:SetText(ad.mode.."  "..ad.count.."  "..(ad.watchOnly and "Watch" or ad.stake>0 and ad.stake.." MB" or "Free"))
           row.mark:SetShown(chosen==ad); row.wash:SetShown(chosen==ad)
         end
       else
@@ -573,7 +633,7 @@ local function Build(panel)
     inviteButton:SetShown(lobby); inviteName:SetShown(lobby)
     shuffle:SetShown(lobby); shuffle:SetEnabled(#names>2)
     watch:SetShown(browsing and chosen~=nil and not chosen.watchOnly or false)
-    seatTip:SetText(browsing and (#ads==0 and "No tables found yet." or "Choose a host to join or watch.")
+    seatTip:SetText(browsing and (#ads==0 and "No tables yet. Try a group or /who." or "Choose a host to join or watch.")
       or #roster>8 and ("Seats "..firstSeat.." - "..math.min(firstSeat+7,#roster).." of "..#roster)
       or game and (rule=="High Roller" and "First to two points wins." or "HP shows remaining lives.") or hosting and "Invite by full name or target. Click a seat to edit."
       or guest and "Waiting for the host to start." or "Play with Mytikas across zones and layers.")
@@ -588,21 +648,21 @@ local function Build(panel)
     local terms=chosen or net.room
     local label=terms and S.RuleLabel(terms.mode,terms.rule,terms.lives) or S.RuleLabel(mode,rule,lives)
     subtitle:SetText((terms and terms.mode or mode).."   /   "..label.."   /   "
-      ..(stake>0 and (stake.."g each   /   "..(chosen and "Trade manually" or stake*#names.."g pot")) or solo and "Free play" or "Free table"))
+      ..(stake>0 and (stake.." MB each   /   "..(chosen and "Trade manually" or stake*#names.." MB pot")) or solo and "Free play" or "Free table"))
     paintTable(roster,mode,game,lives,cap,shown,firstSeat)
     turn:SetText(chosen and ((chosen.watchOnly and "Watch " or "Join ")..shown(chosen.host).."'s table?") or browsing and "Choose a guild table" or open and "Host a guild game"
       or game and (game.winner and (winner()..(rule=="Sudden Death" and " win!" or " wins!")) or shown(game.players[game.turn].name).." to roll")
       or ready and "Ready to play" or teams and "Seat an even number of players, 4 to 40" or "Waiting for a guildmate")
     local last = game and game.log[1]
-    status:SetText(notice or chosen and (chosen.watchOnly and "Spectators play for no gold." or stake==0 and "Free game. Join or watch." or "Bet "..stake.."g for one game. Pay by trade if you lose.")
-      or settled and net.room and net.room.originalWinner and (net.room.originalWinner==game.winner and ("Double win. Pay "..shown(game.winner).." "..(stake*2).."g total.") or "One win each. No gold owed.")
-      or settled and (teams and ("Each loser pays one winning player "..stake.."g.") or rule=="Sudden Death" and "Loser splits the bet. See Results for each share." or ("Each loser pays "..shown(game.winner).." "..stake.."g by trade."))
+    status:SetText(notice or chosen and (chosen.watchOnly and "Spectators never bet." or stake==0 and "Free game. Join or watch." or "Bet "..S.Biscuits(stake).." for one game. Pay by trade.")
+      or settled and net.room and net.room.originalWinner and (net.room.originalWinner==game.winner and ("Double win. Pay "..shown(game.winner).." "..S.Biscuits(stake*2).." total.") or "One win each. Nothing owed.")
+      or settled and (teams and ("Each loser pays one winner "..S.Biscuits(stake)..".") or rule=="Sudden Death" and "Loser splits the biscuits. See Results for each share." or ("Each loser pays "..shown(game.winner).." "..S.Biscuits(stake).."."))
       or last and (shown(last.name).." rolled "..last.value..(game.fuse and "   /   Fuse: "..game.fuse or game.tied and "   /   Tiebreak" or "."))
       or browsing and "Hover over a host to check the rules."
       or solo and "Practice is private and unranked." or open and "Set your bet above. Leave it at 0 for a free game."
       or live() and "Click Roll on your turn. The host generates each result."
       or guest and ("Hosted by "..shown(names[1])) or "Your table is open to Mytikas members.")
-    play:SetText(chosen and (chosen.watchOnly and "Watch table" or stake==0 and "Join table" or "Accept "..stake.."g bet") or browsing and "Back to setup" or open and "Open table" or net.watching and "Spectating" or settled and "New table"
+    play:SetText(chosen and (chosen.watchOnly and "Watch table" or stake==0 and "Join table" or "Accept "..stake.." MB bet") or browsing and "Back to setup" or open and "Open table" or net.watching and "Spectating" or settled and "New table"
       or not live() and (guest and "Waiting for host" or game and "Rematch" or solo and "Start practice" or "Start match")
       or ownTurn and ("Roll 1 - "..game.cap) or "Waiting for roll")
     play:SetEnabled(not net.watching and not net.joining and not net.waiting and

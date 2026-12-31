@@ -512,13 +512,40 @@ function UI.MemberClick(m)
   if IsShiftKeyDown() then UI.Whisper(m.fullName) else UI.ShowMember(m) end
 end
 
+local function SummitAction(m)
+  if not m or not m.fullName or ns.Names.Same(m.fullName, ns.PlayerName()) then return end
+  if not m.online then return function() ns.Summit.Notify("This player is offline.") end end
+  local invite, reason = ns.Summit.RosterInvite(m.fullName)
+  if invite then return invite end
+  return function() ns.Summit.Notify(reason or "Host a table in Gaming first, then right-click the player to invite.") end
+end
+
+-- Chat and community menus may split Forever surnames from the given name.
+local function MenuMember(context)
+  if type(context)~="table" or ns.AnySecret(context.guid,context.name,context.surname,context.server,context.unit) then return end
+  local m=context.guid and ns.Roster.FindByGuid(context.guid)
+  if m then return m end
+  if type(context.unit)=="string" then
+    m=ns.Roster.Find(ns.Names.FromUnit(UnitName(context.unit)))
+    if m then return m end
+  end
+  if type(context.name)~="string" then return end
+  local name=context.name
+  local last=context.surname or context.server
+  if type(last)=="string" and last~="" and not name:find("[ %-]") then
+    m=ns.Roster.Find(ns.Names.FromUnit(name,last))
+    if m then return m end
+  end
+  return ns.Roster.Find(name)
+end
+
 -- Context menu for a roster member (right click anywhere). Officers get one step up and one step down,
 -- each naming the rank it leads to (one rank per click, see UI/Commands.lua). anchor defaults to the
 -- mouse position.
 function UI.MemberMenu(m, anchor)
   local L, R = ns.L, ns.Roster
   local can = R.Can()
-  local invite = m.online and ns.Summit.RosterInvite(m.fullName)
+  local invite = SummitAction(m)
   local items = {
     { text = W.ClassName(m.name, m.classFile), isTitle = true },
     { text = L.MEMBER_OPEN_PAGE, onClick = function() UI.ShowMember(m) end },
@@ -554,13 +581,24 @@ end
 function UI.HookMemberMenu()
   local menu = rawget(_G, "Menu")
   if not (menu and menu.ModifyMenu) then return end
+  local function addInvite(_,root,context)
+    if ns.GamepadUI() or not root or not ns.Summit.Allowed() then return end
+    local invite=SummitAction(MenuMember(context))
+    if invite then
+      root:CreateDivider()
+      root:CreateButton("Invite Summit Roll",invite)
+    end
+  end
+  for _,tag in ipairs({"PLAYER","CHAT_ROSTER","FRIEND","PARTY","RAID_PLAYER","RAID","COMMUNITIES_WOW_MEMBER","GUILD"}) do
+    pcall(menu.ModifyMenu,"MENU_UNIT_"..tag,addInvite)
+  end
   pcall(menu.ModifyMenu, "MENU_UNIT_COMMUNITIES_GUILD_MEMBER", function(_, root, context)
     -- the gamepad interface: the entry would break the menu's protected actions (ns.GamepadUI)
     if ns.GamepadUI() or not root or type(context) ~= "table" or ns.AnySecret(context.guid, context.name) then return end
-    local m = ns.Roster.FindByGuid(context.guid) or ns.Roster.Find(context.name)
+    local m = MenuMember(context)
     if not m then return end
     root:CreateDivider()
-    local invite = m.online and ns.Summit.RosterInvite(m.fullName)
+    local invite = SummitAction(m)
     if invite then root:CreateButton("Invite Summit Roll", invite) end
     -- the player's own note, kept only on this computer
     root:CreateButton(ns.L.MY_NOTE_EDIT, function() UI.EditMyNote(m) end)
@@ -862,7 +900,9 @@ end
 function UI.MemberTooltip(owner, m, hint)
   local L, SEP = ns.L, ns.L.SEP
   -- the click on this member also picks them in Blizzard's list, for their notes (UI/Notes.lua)
-  if UI.Notes then UI.Notes.HoverMember(owner, m, hint) end
+  -- A secure picker over the roster would intercept OnMouseUp and open
+  -- Blizzard's menu instead. Hold Shift before hovering for that menu.
+  if UI.Notes and (not owner or not owner.useRosterMenu or IsShiftKeyDown()) then UI.Notes.HoverMember(owner, m, hint) end
   local frame = Tip()
   frame.showing = true
   GameTooltip:Hide()

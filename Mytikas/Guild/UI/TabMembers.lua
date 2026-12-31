@@ -720,6 +720,9 @@ local function Build(panel)
 
   view.List = W.ScrollList(listBox, ROW, function(row)
     row:EnableMouse(true)
+    -- The roster owns its right-click menu. Keep Blizzard's secure note
+    -- picker for Edit notes and the other member views.
+    row.useRosterMenu = true
     row.Cells = {}
     for _, column in ipairs(COLUMNS) do
       local cell = W.Text(row, "GameFontHighlightSmall")
