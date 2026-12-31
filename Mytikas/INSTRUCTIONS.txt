@@ -167,7 +167,13 @@ NOTES
 - The minimap button: left click opens the window, right click posts
   a random ad, drag moves it anywhere (even past the minimap) and it
   remembers its spot.
-- Kill on Sight pins retire 30 minutes after the last sighting.
+- With KoS on, a guild death report or a visible enemy on your board
+  can place a pin on the world map. The minimap shows pins in your
+  zone and within range. A ? marks an approximate position.
+- Targeting, mousing over or seeing a listed enemy's nameplate updates
+  your local pin. These sightings stay on your client for the session.
+  Pins expire 30 minutes after the last sighting. Use /kos pins to
+  check registrations or /kos where NAME for a board entry.
 - Right-click a player (or /om invite <name>): "Invite to <guild>" shows
   the /ginvite command ready to copy. This client takes no addon invite.
 - Mytikas > Leadership lists who has and has not installed the addon.
@@ -180,7 +186,7 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Mytikas 3.0.0
+- Mytikas 3.0.1
 
 MEMBERS AND MEMBER HISTORY
 Click Note or Officer Note to reverse alphabetical order. Blanks stay last.
