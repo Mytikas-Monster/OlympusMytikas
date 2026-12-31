@@ -12,7 +12,7 @@ local B = ns.Bank
 
 local function BankTint(text, slot)
   if type(text) == "table" and text.SetTextColor then
-    local c = W.OLY.dark[slot]
+    local c = W.MTK.dark[slot]
     if c then text:SetTextColor(c[1], c[2], c[3]) end
   end
 end
@@ -297,7 +297,7 @@ function UI.BankContents(parent, view)
   contents.List = W.ScrollList(contents, ROW, function(row)
     row.Picked = row:CreateTexture(nil, "BORDER")
     row.Picked:SetAllPoints()
-    local pickedColor = W.OLY.dark.accent
+    local pickedColor = W.MTK.dark.accent
     row.Picked:SetColorTexture(pickedColor[1], pickedColor[2], pickedColor[3], 0.28)
     row.Icon = row:CreateTexture(nil, "ARTWORK")
     row.Icon:SetSize(ROW - 6, ROW - 6)
@@ -313,7 +313,7 @@ function UI.BankContents(parent, view)
     row.Cells.name.indent = ROW + 4
     row.Click = ns.CreateFrame("Button", nil, row)
     row.Click:SetAllPoints()
-    W.OlyHover(row.Click)
+    W.MtkHover(row.Click)
     row.Click:SetScript("OnClick", function()
       if row.entry then Pick(row.entry, contents.tab) end
     end)
@@ -327,7 +327,7 @@ function UI.BankContents(parent, view)
     row.Click:SetScript("OnLeave", function() GameTooltip:Hide() end)
   end, function(row, e)
     Arrange(row, row.Cells, contents.cols)
-    local pickedColor = W.OLY.dark.accent
+    local pickedColor = W.MTK.dark.accent
     row.Picked:SetColorTexture(pickedColor[1], pickedColor[2], pickedColor[3], 0.28)
     for key, cell in pairs(row.Cells) do
       BankTint(cell, (key == "name" or key == "n" or key == "value") and "heading" or "muted")
@@ -467,9 +467,9 @@ function UI.BankContents(parent, view)
       row:SetPoint("RIGHT", -6, 0)
       row.Picked = row:CreateTexture(nil, "BORDER")
       row.Picked:SetAllPoints()
-      local pickedColor = W.OLY.dark.accent
+      local pickedColor = W.MTK.dark.accent
       row.Picked:SetColorTexture(pickedColor[1], pickedColor[2], pickedColor[3], 0.28)
-      W.OlyHover(row)
+      W.MtkHover(row)
       row.Icon = row:CreateTexture(nil, "ARTWORK")
       row.Icon:SetSize(18, 18)
       row.Icon:SetPoint("LEFT", 6, 0)
@@ -550,7 +550,7 @@ function UI.BankContents(parent, view)
     for position, t in ipairs(tabs) do
       local row = TabRow(position)
       row.tab = t.index
-      local pickedColor = W.OLY.dark.accent
+      local pickedColor = W.MTK.dark.accent
       row.Picked:SetColorTexture(pickedColor[1], pickedColor[2], pickedColor[3], 0.28)
       BankTint(row.Name, "heading")
       BankTint(row.Count, "muted")

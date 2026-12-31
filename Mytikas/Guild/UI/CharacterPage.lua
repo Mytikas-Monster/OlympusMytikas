@@ -126,9 +126,9 @@ local function CharRetint(p)
     CharInk(profs.Empty, "soft")
   end
 end
-ns.OlyCharInk = CharInk -- via ns: a direct reference from inside Build breaks its upvalue limit
-ns.OlyCharInkRGB = CharInkRGB
-ns.OlyCharRetint = CharRetint
+ns.MtkCharInk = CharInk -- via ns: a direct reference from inside Build breaks its upvalue limit
+ns.MtkCharInkRGB = CharInkRGB
+ns.MtkCharRetint = CharRetint
 
 local function SlotName(slot)
   local names = SLOT_NAMES[slot]
@@ -687,7 +687,7 @@ local function Build()
   hero.HintLayer:SetAllPoints()
   hero.HintLayer:SetFrameLevel((model and model:GetFrameLevel() or hero.ModelArea:GetFrameLevel()) + 2)
   hero.ModelHint = W.Text(hero.HintLayer, "GameFontHighlightSmall", L.MODEL_HINT)
-  ns.OlyCharInk(hero.ModelHint, "muted")
+  ns.MtkCharInk(hero.ModelHint, "muted")
   hero.ModelHint:SetPoint("BOTTOM", 0, 6)
   hero.ModelHint:Hide()
   -- while the portrait stands in for want of a body of the member's sex: when the figure comes, small and
@@ -780,7 +780,7 @@ local function Build()
   for _, key in ipairs(FACTS) do
     local row = ns.CreateFrame("Frame", nil, hero)
     row.Label = W.Text(row, "GameFontNormalSmall")
-    ns.OlyCharInk(row.Label, "muted")
+    ns.MtkCharInk(row.Label, "muted")
     row.Label:SetPoint("TOPLEFT", 0, 0)
     row.Label:SetWordWrap(false)
     row.Value = W.Text(row, "GameFontHighlightSmall")
@@ -795,7 +795,7 @@ local function Build()
         if not self.badges or #self.badges == 0 then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(L.CHAR_BADGES)
-        local hr, hg, hb = ns.OlyCharInkRGB("heading")
+        local hr, hg, hb = ns.MtkCharInkRGB("heading")
         for line in (UI.BadgeLines(self.badges, self.values) .. "\n"):gmatch("(.-)\n") do GameTooltip:AddLine(line, hr, hg, hb) end
         GameTooltip:Show()
       end)
@@ -809,7 +809,7 @@ local function Build()
   for key, title in pairs({ note = L.NOTE, officer = L.OFFICER_NOTE, mine = L.MY_NOTE }) do
     local block = ns.CreateFrame("Frame", nil, hero)
     block.Heading = W.Text(block, "GameFontNormalSmall", title)
-    ns.OlyCharInk(block.Heading, "muted")
+    ns.MtkCharInk(block.Heading, "muted")
     block.Heading:SetPoint("TOPLEFT", 0, 0)
     block.Text = W.Text(block, "GameFontHighlightSmall")
     block.Text:SetSpacing(1)
@@ -820,8 +820,8 @@ local function Build()
   local myNote = hero.NoteBlocks.mine
   myNote:EnableMouse(true)
   myNote:SetScript("OnMouseUp", function() if page.member then UI.EditMyNote(page.member) end end)
-  myNote:SetScript("OnEnter", function(self) ns.OlyCharInk(self.Heading, "heading") end)
-  myNote:SetScript("OnLeave", function(self) ns.OlyCharInk(self.Heading, "muted") end)
+  myNote:SetScript("OnEnter", function(self) ns.MtkCharInk(self.Heading, "heading") end)
+  myNote:SetScript("OnLeave", function(self) ns.MtkCharInk(self.Heading, "muted") end)
   hero.Whisper = W.Button(hero, L.WHISPER, function() if page.member then UI.Whisper(page.member.fullName) end end, 110)
   hero.Invite = W.Button(hero, L.GROUP_INVITE_SHORT, function() if page.member then ns.Roster.GroupInvite(page.member) end end, 110)
   -- rank and notes: Blizzard's own member panel beside the page shows once Blizzard picked the member.
@@ -920,8 +920,8 @@ local function Build()
   family.Fix.Text:SetPoint("RIGHT", 0, 0)
   family.Fix:SetWidth(TextWidth(family.Fix.Text) + 4)
   W.Tooltip(family.Fix, L.FAMILY_WRONG_TITLE, function() return family.Fix.own and L.FAMILY_WRONG_OWN or L.FAMILY_WRONG_TIP end)
-  family.Fix:HookScript("OnEnter", function(self) self.Text:SetFontObject("GameFontNormalSmall") ns.OlyCharInk(self.Text, "muted") end)
-  family.Fix:HookScript("OnLeave", function(self) self.Text:SetFontObject("GameFontDisableSmall") ns.OlyCharInk(self.Text, "soft") end)
+  family.Fix:HookScript("OnEnter", function(self) self.Text:SetFontObject("GameFontNormalSmall") ns.MtkCharInk(self.Text, "muted") end)
+  family.Fix:HookScript("OnLeave", function(self) self.Text:SetFontObject("GameFontDisableSmall") ns.MtkCharInk(self.Text, "soft") end)
   family.Fix:SetScript("OnClick", function(self) UI.ShowOptions(self.own and "members" or "faq") end)
 
   local upgrades = Section(right, L.UPGRADES)
@@ -948,7 +948,7 @@ local function Build()
     local text = ns.Upgrades.DiffText(row.diff, ns.GameGear.StatName)
     if text then
       tip:AddLine(" ")
-      local hr, hg, hb = ns.OlyCharInkRGB("heading")
+      local hr, hg, hb = ns.MtkCharInkRGB("heading")
       tip:AddLine(L.UPGRADE_COMPARE, hr, hg, hb)
       tip:AddLine(text, hr, hg, hb, true)
     end
@@ -1993,7 +1993,7 @@ local function Build()
     self.member = m
     self.dirty = false
     if not m then return end
-    if ns.OlyCharRetint then ns.OlyCharRetint(self) end
+    if ns.MtkCharRetint then ns.MtkCharRetint(self) end
     self.waiting = false
     self:UpdateNav()
     local y, areaH, gearW = self:Layout()

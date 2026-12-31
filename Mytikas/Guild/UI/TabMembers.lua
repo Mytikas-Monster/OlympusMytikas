@@ -84,7 +84,7 @@ end
 -- Mytikas: our rank dragon before a member's name - the same coil head the rest of our
 -- addon wears (chat, target frames, nameplates). Nothing when our dragons are off or the member
 -- carries no dragon (our rank logic decides).
-function UI.OlyDragon(m)
+function UI.MtkDragon(m)
   local om = rawget(_G, "Mytikas")
   local rd = type(om) == "table" and om.RankDragons or nil
   if type(rd) ~= "table" then return "" end
@@ -100,23 +100,23 @@ end
 -- Mytikas: the small marks of OUR addon after a member's name - the bounty pin for
 -- someone on our Kill on Sight board, the page count of our Big Book of Dickheads. Only for
 -- members on our board or book, and only what this client knows.
-local olyMarksCache, olyMarksAt
+local mtkMarksCache, mtkMarksAt
 
-local function OlyKey(name)
+local function MtkKey(name)
   if type(name) ~= "string" then return nil end
   return name:lower():gsub("%s+", "")
 end
 
-function UI.OlyMarks(m)
+function UI.MtkMarks(m)
   local om = rawget(_G, "Mytikas")
   if type(om) ~= "table" then return "" end
   local now = ns.Now()
-  if not olyMarksCache or (now - (olyMarksAt or 0)) >= 0.5 then
+  if not mtkMarksCache or (now - (mtkMarksAt or 0)) >= 0.5 then
     local kos, book = {}, {}
     local okList, list = pcall(om.KosList)
     if okList and type(list) == "table" then
       for _, e in ipairs(list) do
-        local key = type(e) == "table" and OlyKey(e.name)
+        local key = type(e) == "table" and MtkKey(e.name)
         if key then kos[key] = true end
       end
     end
@@ -124,18 +124,18 @@ function UI.OlyMarks(m)
     local okBook, records = pcall(bb)
     if okBook and type(records) == "table" then
       for _, r in ipairs(records) do
-        local key = type(r) == "table" and OlyKey(r.name)
+        local key = type(r) == "table" and MtkKey(r.name)
         if key then book[key] = (book[key] or 0) + 1 end
       end
     end
-    olyMarksCache, olyMarksAt = { kos = kos, book = book }, now
+    mtkMarksCache, mtkMarksAt = { kos = kos, book = book }, now
   end
-  local key = OlyKey(m.name)
+  local key = MtkKey(m.name)
   local out = ""
-  if key and olyMarksCache.kos[key] then
+  if key and mtkMarksCache.kos[key] then
     out = out .. " |TInterface\\AddOns\\Mytikas\\Media\\bounty:12:12|t"
   end
-  local n = key and olyMarksCache.book[key] or nil
+  local n = key and mtkMarksCache.book[key] or nil
   if n and n > 0 then out = out .. " |cff9ea6b0" .. n .. "|r" end
   return out
 end
@@ -432,7 +432,7 @@ local function Build(panel)
     button.Text:SetPoint("RIGHT", 0, 0)
     button.Text:SetJustifyH("LEFT")
     button.Text:SetWordWrap(false)
-    W.OlyHover(button)
+    W.MtkHover(button)
     if not UNSORTED[column.key] then
       button:SetScript("OnClick", function()
         if view.sort == column.key then view.desc = not view.desc else view.sort, view.desc = column.key, column.desc or false end
@@ -499,7 +499,7 @@ local function Build(panel)
     handle.Grip.Line:SetSize(2, 14)
     handle.Grip.Line:SetPoint("CENTER")
     handle.Grip.Line:SetColorTexture(0.620, 0.650, 0.690, 0.8)
-    W.OlyHover(handle.Grip)
+    W.MtkHover(handle.Grip)
     handle.Grip:SetScript("OnMouseDown", function(_, mouse)
       if mouse == "LeftButton" then view:StartDrag("size", def.key) end
     end)
@@ -795,7 +795,7 @@ local function Build(panel)
     -- rest of its row stays grey, it is the main's own (offline) data.
     local name, nameAlpha = UI.MemberNameText(m.name, m.classFile, m.online or item.via ~= nil, view.style)
     -- Mytikas: our rank dragon before the name, our bounty pin and Big Book count after it
-    name = UI.OlyDragon(m) .. UI.WithRankMark(name, m.rankIndex) .. UI.OlyMarks(m)
+    name = UI.MtkDragon(m) .. UI.WithRankMark(name, m.rankIndex) .. UI.MtkMarks(m)
     if item.child then
       name = "      " .. name .. "  |cff8f8268" .. L.TWINK .. "|r"
     elseif m.mainKey and m.mainKey ~= m.key then

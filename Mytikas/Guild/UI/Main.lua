@@ -339,11 +339,11 @@ local function UpdateTitle()
   if titleText then
     pcall(titleText.ClearAllPoints, titleText)
     pcall(titleText.SetPoint, titleText, "TOPLEFT", frame, "TOPLEFT", 70, -7)
-    if not pcall(titleText.SetFont, titleText, W.OLY_BOLD or "Fonts\\2002B.TTF", 18) then
+    if not pcall(titleText.SetFont, titleText, W.MTK_BOLD or "Fonts\\2002B.TTF", 18) then
       local f = select(1, titleText:GetFont())
       if f then pcall(titleText.SetFont, titleText, f, 18) end
     end
-    local mode = W.OLY.dark
+    local mode = W.MTK.dark
     local heading = mode and mode.heading or { 0.840, 0.850, 0.870 }
     pcall(titleText.SetTextColor, titleText, heading[1], heading[2], heading[3])
   end
@@ -509,7 +509,7 @@ local function Build()
   end
 
   -- our badge in the header's emblem spot (the drawn tabard is out): 48x48 centred on (40, -42),
-  -- OM.Header's emblem geometry (Whitepaper.lua); the roundel is the same W.LOGO the addon list uses
+  -- MtkAddon.Header's emblem geometry (Whitepaper.lua); the roundel is the same W.LOGO the addon list uses
   frame.Emblem = UI.GuildEmblem(frame, 26)
   frame.Emblem:SetPoint("CENTER", frame, "TOPLEFT", 40, -31)
   frame.Emblem:SetFrameLevel(frame:GetFrameLevel() + 300)
@@ -551,7 +551,7 @@ local function Build()
   UpdateTitle()
   -- Mytikas: a thin hairline under the title bar (the emblem's right edge to the close button)
   local hair = frame:CreateTexture(nil, "OVERLAY", nil, 2)
-  local hc = W.OLY.dark.hair
+  local hc = W.MTK.dark.hair
   hair:SetColorTexture(hc[1], hc[2], hc[3])
   hair:SetPoint("TOPLEFT", frame, "TOPLEFT", 68, -30)
   hair:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -34, -30)
@@ -797,7 +797,7 @@ function UI.SetTabFlash(key, on)
   if on and not rawget(button, "guildyPulse") then
     rawset(button, "guildyGlow", {}) -- (the marker that this flash was built)
     local label = button.GetFontString and button:GetFontString()
-    local bar = rawget(button, "OlyBar")
+    local bar = rawget(button, "MtkBar")
     local ownBar = false
     if not (type(bar) == "table" and bar.SetColorTexture) and button.CreateTexture then
       bar = button:CreateTexture(nil, "OVERLAY", nil, 7)
@@ -812,7 +812,7 @@ function UI.SetTabFlash(key, on)
       self.elapsed = (self.elapsed + (elapsed or 0)) % FLASH_PERIOD
       local wave = math.abs(math.sin(self.elapsed / FLASH_PERIOD * math.pi))
       local mode
-      if W.OLY then mode = W.OLY.dark end
+      if W.MTK then mode = W.MTK.dark end
       local heading = mode and mode.heading or { 0.840, 0.850, 0.870 }
       local muted = mode and mode.muted or heading
       if bar then
@@ -830,8 +830,8 @@ function UI.SetTabFlash(key, on)
     pulse:SetScript("OnHide", function()
       if ownBar and bar then pcall(bar.Hide, bar) end
       -- back to the chip's own state: the skin refresh restores its bar and label ink
-      if button.OlyRefresh then
-        pcall(button.OlyRefresh, button, button.OlyActive == true)
+      if button.MtkRefresh then
+        pcall(button.MtkRefresh, button, button.MtkActive == true)
       elseif bar then
         pcall(bar.SetAlpha, bar, 1)
         pcall(bar.SetShown, bar, button.GetChecked and button:GetChecked() or false)
@@ -1175,7 +1175,7 @@ end
 function UI.OpenGuildTab(key)
   if not byKey[key] or byKey[key].side then return end
   if not ns.HasGuildAccess() then
-    ns.Print("Only members of Olympus Mytikas can use this tab.")
+    ns.Print("This tab is available to members of participating guilds only.")
     return
   end
   local host = Host()

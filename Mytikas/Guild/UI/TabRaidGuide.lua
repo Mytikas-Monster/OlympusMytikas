@@ -11,7 +11,7 @@ end
 local function Font(label, text, size, bold)
   -- Selawik lacks Cyrillic and Hangul. Use the same game font for measuring
   -- and painting those strings, including after a language change.
-  local face = bold and W.OLY_BOLD or W.OLY_BODY
+  local face = bold and W.MTK_BOLD or W.MTK_BODY
   if not face or text:find("[\208-\211\234-\237]") then
     label:SetFontObject(bold and "GameFontNormal" or "GameFontHighlight")
     face = label:GetFont()

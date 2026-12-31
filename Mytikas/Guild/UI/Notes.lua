@@ -776,7 +776,7 @@ local function UnskinDetail()
   if close then close:Show() end
   local name = Part(detail, "Name")
   if name then
-    local ink = W.OLY.dark.heading
+    local ink = W.MTK.dark.heading
     name:SetTextColor(ink[1], ink[2], ink[3])
   end
   UnlayButtons(detail)

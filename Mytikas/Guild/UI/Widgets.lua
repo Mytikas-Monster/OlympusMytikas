@@ -9,9 +9,9 @@ ns.Widgets = W
 -- Mytikas: OUR badge everywhere - the roundel with the guild's mountain art the addon
 -- list uses (portrait, side tabs, the options icon), never the game's tabard icon again
 W.LOGO = "Interface\\AddOns\\Mytikas\\Media\\mytikas-logo"
--- Mytikas: our two selawik faces, probed once on a throwaway font string; the shipped
+-- Mytikas: our two mytikasInterMedium faces, probed once on a throwaway font string; the shipped
 -- fonts stay as fallbacks (the same probe our addon's Whitepaper.lua runs).
-local OLY_BODY, OLY_BOLD
+local MTK_BODY, MTK_BOLD
 do
   local make = ns.CreateFrame or CreateFrame
   local host = make("Frame", nil, UIParent)
@@ -23,39 +23,39 @@ do
       probe:SetFont(path, 12)
       return probe:GetFont()
     end)
-    return ok and type(loaded) == "string" and loaded:lower():find("selawik", 1, true) ~= nil
+    return ok and type(loaded) == "string" and loaded:lower():find("mytikasinter", 1, true) ~= nil
   end
-  OLY_BODY = works("Interface\\AddOns\\Mytikas\\Media\\Fonts\\selawik.ttf") and "Interface\\AddOns\\Mytikas\\Media\\Fonts\\selawik.ttf" or nil
-  OLY_BOLD = works("Interface\\AddOns\\Mytikas\\Media\\Fonts\\selawikb.ttf") and "Interface\\AddOns\\Mytikas\\Media\\Fonts\\selawikb.ttf" or nil
+  MTK_BODY = works("Interface\\AddOns\\Mytikas\\Media\\Fonts\\mytikasInterMedium.ttf") and "Interface\\AddOns\\Mytikas\\Media\\Fonts\\mytikasInterMedium.ttf" or nil
+  MTK_BOLD = works("Interface\\AddOns\\Mytikas\\Media\\Fonts\\mytikasInterBold.ttf") and "Interface\\AddOns\\Mytikas\\Media\\Fonts\\mytikasInterBold.ttf" or nil
   probe:SetParent(nil)
   host:SetParent(nil)
 end
-ns.Widgets.OLY_BODY = OLY_BODY -- (UI/Main.lua: the title bar)
-ns.Widgets.OLY_BOLD = OLY_BOLD
+ns.Widgets.MTK_BODY = MTK_BODY -- (UI/Main.lua: the title bar)
+ns.Widgets.MTK_BOLD = MTK_BOLD
 -- Mytikas: our bold face is the heading face; the serif quest faces (Morpheus, the client's
 -- quest title font) are out - they were the old addon's look. Our main window's own bold fallback
 -- (Fonts\2002B.TTF, Whitepaper.lua) is the fallback here.
-W.HEADER_FONT = OLY_BOLD or "Fonts\\2002B.TTF"
+W.HEADER_FONT = MTK_BOLD or "Fonts\\2002B.TTF"
 -- Shared dark palette for the guild window and its pages.
-W.OLY = {
+W.MTK = {
   -- The exact values of our main window's theme tables (DESIGN_TOKENS.md, Whitepaper.lua)
   dark = {
-    accent  = { 0.620, 0.650, 0.690 }, -- our dark SUB: lines, borders, muted accents
-    heading = { 0.840, 0.850, 0.870 }, -- our dark INK: headings on the dark window
-    muted   = { 0.620, 0.650, 0.690 }, -- our dark SUB: secondary text
-    ground  = { 0.100, 0.105, 0.120 }, -- our dark PAPER
-    hair    = { 0.420, 0.440, 0.480 }, -- our dark HAIR: hairlines and card edges
-    track   = { 0.100, 0.105, 0.120 }, -- our dark PAPER: recessed bar tracks on cards
-    card    = { 0.160, 0.170, 0.200 }, -- our dark CARD: panel fill (OM.Card)
-    soft    = { 0.580, 0.600, 0.640 }, -- our dark SOFT: hints and footers
-    barfill = { 0.550, 0.580, 0.640 }, -- our dark BARFILL: chart bar fill
+    accent  = { 0.929, 0.761, 0.478 }, -- our dark SUB: lines, borders, muted accents
+    heading = { 0.965, 0.933, 0.841 }, -- our dark INK: headings on the dark window
+    muted   = { 0.745, 0.800, 0.855 }, -- our dark SUB: secondary text
+    ground  = { 0.043, 0.071, 0.118 }, -- our dark PAPER
+    hair    = { 0.565, 0.451, 0.290 }, -- our dark HAIR: hairlines and card edges
+    track   = { 0.043, 0.071, 0.118 }, -- our dark PAPER: recessed bar tracks on cards
+    card    = { 0.071, 0.125, 0.196 }, -- our dark CARD: panel fill (MtkAddon.Card)
+    soft    = { 0.680, 0.741, 0.816 }, -- our dark SOFT: hints and footers
+    barfill = { 0.831, 0.635, 0.337 }, -- our dark BARFILL: chart bar fill
   },
 }
-W.GOLD = W.OLY.dark.accent
-W.PARCHMENT = W.OLY.dark.heading
+W.GOLD = W.MTK.dark.accent
+W.PARCHMENT = W.MTK.dark.heading
 
 function W.InkRGB(slot)
-  local c = W.OLY.dark[slot] or W.OLY.dark.heading
+  local c = W.MTK.dark[slot] or W.MTK.dark.heading
   return c[1], c[2], c[3]
 end
 W.ICON_YES = "Interface\\RaidFrame\\ReadyCheck-Ready"
@@ -70,7 +70,7 @@ local BACKDROP = {
 }
 
 -- Mytikas: a flat grey hover wash in place of the game's gold quest-title highlight
-local function OlyHover(f, alpha)
+local function MtkHover(f, alpha)
   f:SetHighlightTexture("Interface\\Buttons\\WHITE8X8", "ADD")
   local h = f.GetHighlightTexture and f:GetHighlightTexture()
   if h then
@@ -78,7 +78,7 @@ local function OlyHover(f, alpha)
     if h.SetAlpha then h:SetAlpha(alpha or 0.12) end
   end
 end
-W.OlyHover = OlyHover -- (the tabs' rows and cells use it too)
+W.MtkHover = MtkHover -- (the tabs' rows and cells use it too)
 
 -- Dark box with a gold-tinted border, like the panels of the quest log
 function W.Box(parent, shade, border)
@@ -86,10 +86,10 @@ function W.Box(parent, shade, border)
   shade, border = shade or 0.08, border or 1
   if box.SetBackdrop then
     box:SetBackdrop(BACKDROP)
-    -- Mytikas: our card (OM.Card, the main window's unit) - the CARD face over the window's
+    -- Mytikas: our card (MtkAddon.Card, the main window's unit) - the CARD face over the window's
     -- paper, edged with a full-strength 1px hairline. The old knobs stay: shade is unused, border
     -- is the hairline's alpha.
-    local mode = W.OLY.dark
+    local mode = W.MTK.dark
     box:SetBackdropColor(mode.card[1], mode.card[2], mode.card[3], 1)
     box:SetBackdropBorderColor(mode.hair[1], mode.hair[2], mode.hair[3], border)
   end
@@ -102,7 +102,7 @@ end
 -- ground, a full gold border, soft shadow rings around it, above everything and kept on the screen.
 -- frame: a W.Box, or with opts.tooltip a GameTooltip whose own NineSlice/backdrop is hidden for a ground
 -- of Guildy's beneath its lines (frame.Ground; a W.Box is its own). frame.Shadow holds the rings.
-local FLOAT_GROUND = W.OLY.dark.ground
+local FLOAT_GROUND = W.MTK.dark.ground
 local FLOAT_SHADOW = { 0.50, 0.50, 0.50, 0.1 }
 
 local function HideBlizzardBackdrop(frame)
@@ -184,7 +184,7 @@ function W.Heading(parent, text, size, width)
   label:SetJustifyH("LEFT")
   label:SetText(text)
   local divider = parent:CreateTexture(nil, "ARTWORK")
-  local mode = W.OLY.dark
+  local mode = W.MTK.dark
   divider:SetColorTexture(mode.hair[1], mode.hair[2], mode.hair[3], 1)
   divider:SetSize(width or 300, 1)
   divider:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -4)
@@ -201,22 +201,22 @@ function W.Text(parent, template, text)
   -- lifted like our pages lift labels (<= 10 +2, <= 12 +1); the small one is a column header (SUB).
   -- GameFontHighlight is our body: the body face in our heading colour. GameFontDisable is our
   -- hints: the body face in our hint grey. Callers that recolour after keep their own colour.
-  local mode = W.OLY.dark
+  local mode = W.MTK.dark
   local size = select(2, label:GetFont()) or 12
   if template:find("^GameFontNormal") then
     if template == "GameFontNormalSmall" then
-      pcall(label.SetFont, label, OLY_BOLD or W.HEADER_FONT, size)
+      pcall(label.SetFont, label, MTK_BOLD or W.HEADER_FONT, size)
       label:SetTextColor(mode.muted[1], mode.muted[2], mode.muted[3])
     else
       if size <= 10 then size = size + 2 elseif size <= 12 then size = size + 1 end
-      pcall(label.SetFont, label, OLY_BOLD or W.HEADER_FONT, size)
+      pcall(label.SetFont, label, MTK_BOLD or W.HEADER_FONT, size)
       label:SetTextColor(mode.heading[1], mode.heading[2], mode.heading[3])
     end
   elseif template:find("^GameFontDisable") then
-    if OLY_BODY then pcall(label.SetFont, label, OLY_BODY, size) end
+    if MTK_BODY then pcall(label.SetFont, label, MTK_BODY, size) end
     label:SetTextColor(mode.soft[1], mode.soft[2], mode.soft[3])
   else
-    if OLY_BODY then pcall(label.SetFont, label, OLY_BODY, size) end
+    if MTK_BODY then pcall(label.SetFont, label, MTK_BODY, size) end
     label:SetTextColor(mode.heading[1], mode.heading[2], mode.heading[3])
   end
   if text then label:SetText(text) end
@@ -298,7 +298,7 @@ function W.Handle(parent, onRemove)
   handle.Fill = handle:CreateTexture(nil, "BACKGROUND")
   handle.Fill:SetAllPoints()
   handle.Fill:SetColorTexture(W.GOLD[1], W.GOLD[2], W.GOLD[3], 0.14)
-  OlyHover(handle)
+  MtkHover(handle)
   handle.Remove = false
   if onRemove then
     local remove = ns.CreateFrame("Button", nil, handle)
@@ -306,7 +306,7 @@ function W.Handle(parent, onRemove)
     remove:SetPoint("TOPRIGHT", -2, -1)
     remove.Text = W.Text(remove, "GameFontNormalSmall", "x")
     remove.Text:SetPoint("CENTER", 0, 1)
-    OlyHover(remove)
+    MtkHover(remove)
     remove:SetScript("OnClick", function() onRemove(handle) end)
     W.Tooltip(remove, ns.L.BOARD_REMOVE)
     handle.Remove = remove
@@ -756,7 +756,7 @@ function W.OpenMenu(anchor, items, width, rebuild)
       button:SetHeight(MENU_ROW)
       button:SetPoint("TOPLEFT", 6, -6 - (i - 1) * MENU_ROW)
       button:SetPoint("RIGHT", -6, 0)
-      OlyHover(button, 0.14)
+      MtkHover(button, 0.14)
       button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
       button.Check = button:CreateTexture(nil, "ARTWORK")
       button.Check:SetSize(14, 14)
@@ -880,20 +880,20 @@ function W.BarRow(parent, labelWidth)
   row.Track:SetPoint("RIGHT", row.Count, "LEFT", -6, 0)
   row.Track:SetHeight(10)
   do
-    local tc = W.OLY.dark.track
+    local tc = W.MTK.dark.track
     row.Track:SetColorTexture(tc[1], tc[2], tc[3], 1)
   end
   row.Fill = row:CreateTexture(nil, "ARTWORK")
   row.Fill:SetPoint("LEFT", row.Track, "LEFT", 0, 0)
   row.Fill:SetHeight(10)
-  OlyHover(row)
+  MtkHover(row)
   function row:SetData(label, value, max, r, g, b)
     self.Label:SetText(label)
     self.Label:SetTextColor(r or 1, g or 1, b or 1)
     self.Count:SetText(value)
     local width = math.max(1, (self.Track:GetWidth() or 100))
     self.Fill:SetWidth(math.max(1, width * ((max and max > 0) and value / max or 0)))
-    local bf = W.OLY.dark.barfill
+    local bf = W.MTK.dark.barfill
     self.Fill:SetColorTexture(r or bf[1], g or bf[2], b or bf[3], 0.85)
     self.fraction = (max and max > 0) and value / max or 0
   end
@@ -940,7 +940,7 @@ function W.Segmented(parent, options, onSelect)
       local on = button.value == value
       button:SetEnabled(not on)
       local label = button:GetFontString()
-      local oc = on and W.PARCHMENT or W.OLY.dark.muted
+      local oc = on and W.PARCHMENT or W.MTK.dark.muted
       if label then label:SetTextColor(oc[1], oc[2], oc[3]) end
     end
   end
@@ -1143,7 +1143,7 @@ function W.SkillBar(parent, width)
     self.Cap:SetShown(max ~= nil)
     if max then self.Cap:SetWidth(math.max(1, w * math.min(max, scale) / scale)) end
     self.Fill:SetWidth(math.max(1, w * math.min(rank, scale) / scale))
-    local bf = W.OLY.dark.barfill
+    local bf = W.MTK.dark.barfill
     if max and rank >= max then
       self.Fill:SetColorTexture(bf[1], bf[2], bf[3], 1)
     else
