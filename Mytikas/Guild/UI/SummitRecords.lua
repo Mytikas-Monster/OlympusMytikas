@@ -25,17 +25,11 @@ local function player(result, name)
   end
 end
 
--- Old records have won but no side, points, timestamp or netGold.
-local function gold(result, me)
-  if not me then return 0 end
-  if result.netGold then return result.netGold end
-  local stake = result.stake or 0
-  if not me.won then return -stake end
-  return result.mode == "Teams" and stake or stake * (#result.players-1)
-end
-
-local function signed(n)
-  return (n > 0 and "+" or "")..n.."g"
+local function settlement(result,p)
+  if result.rolledOver then return "Rolled over" end
+  local amount=S.NetCopper(result,p)
+  if amount==0 then return "No gold owed" end
+  return S.Money(amount)..(result.paid and "  Paid" or "  Open")
 end
 
 local function record(results, name)
@@ -47,14 +41,14 @@ local function record(results, name)
       if wins+losses == 0 then latest = p.won end
       if streak == wins+losses and latest == p.won then streak = streak+1 end
       if p.won then wins = wins+1 else losses = losses+1 end
-      net = net + gold(result,p)
+      net = net + S.NetCopper(result,p)
       points = points + (p.points or 0)
       ties = ties + (result.tiebreaks or 0)
     end
   end
   local run = streak == 0 and "-" or (streak..(latest and "W" or "L"))
   return wins.." W   "..losses.." L     /     Streak: "..run,
-    signed(net).."     /     "..points.." pts     /     "..ties.." tiebreaks"
+    S.Money(net).."     /     "..points.." pts     /     "..ties.." tiebreaks"
 end
 
 local function matches(history, mode, rule, rival, me)
@@ -62,7 +56,7 @@ local function matches(history, mode, rule, rival, me)
   for _,r in ipairs(history) do
     local group = r.mode == "Table" or r.mode == "Teams"
     if (mode == "All modes" or mode == r.mode or mode == "Group" and group)
-        and (rule == "All rules" or rule == r.rule) then
+        and (rule == "All rules" or rule == S.RuleLabel(r.mode,r.rule,r.lives)) then
       local keep = true
       if rival then
         local a,b = player(r,me), player(r,rival)
@@ -78,6 +72,7 @@ end
 function S.Records(right, history, shown)
   local view = {}
   local game, rival, detail, returnPage
+  local seatPage=1
   local board, page = "Roll log", 1
   local mode, rule = "All modes", "All rules"
   local function refresh() view:Draw(game) end
@@ -112,7 +107,7 @@ function S.Records(right, history, shown)
   local rules = button(rule,138,function()
     rule = ({["All rules"]="Classic", Classic="Cursed 7", ["Cursed 7"]="High Roller",
       ["High Roller"]="Hot Potato", ["Hot Potato"]="Avalanche", Avalanche="Sudden Death",
-      ["Sudden Death"]="All rules"})[rule]
+      ["Sudden Death"]="Two Lives", ["Two Lives"]="Elimination", Elimination="All rules"})[rule]
     page = 1
     refresh()
   end)
@@ -143,8 +138,15 @@ function S.Records(right, history, shown)
   exit:SetPoint("TOPLEFT",14,-46)
   local opponent = label(right,154,"heading","RIGHT",true)
   opponent:SetPoint("TOPRIGHT",-14,-51)
+  local nextSeats=button("Next seats",154,function()
+    if not detail then return end
+    seatPage=seatPage%math.ceil(#detail.players/8)+1
+    refresh()
+  end)
+  nextSeats:SetPoint("TOPRIGHT",-14,-46)
+  W.Tooltip(nextSeats,"Match seats","Show the next eight seats. After the last page, return to the first.")
   local paid = button("Mark paid",138,function()
-    if detail and (detail.stake or 0)>0 and player(detail,ns.PlayerName()) then
+    if detail and S.NetCopper(detail,player(detail,ns.PlayerName()))~=0 then
       detail.paid = not detail.paid
       refresh()
     end
@@ -170,7 +172,7 @@ function S.Records(right, history, shown)
       if board == "Rivals" and not rival then
         rival, returnPage, page = row.item.name, page, 1
       else
-        detail = row.item
+        detail,seatPage = row.item,1
       end
       refresh()
     end)
@@ -198,6 +200,7 @@ function S.Records(right, history, shown)
     exit:SetShown(detail ~= nil or rival ~= nil)
     exit:SetText(detail and "Back to list" or "All rivals")
     opponent:SetText("")
+    nextSeats:SetShown(detail~=nil and #detail.players>8)
     logTitle:SetText(log and "Latest rolls   /   newest first" or "")
     title:SetShown(not log)
     summary:SetShown(not log)
@@ -211,17 +214,20 @@ function S.Records(right, history, shown)
     elseif detail then
       data = detail.players
       local p = player(detail,me)
-      opponent:SetText(detail.when and date("%d %b %Y  %H:%M",detail.when) or "Match details")
-      title:SetText(detail.mode.."   /   "..detail.rule.."   /   "..(detail.stake or 0).."g each")
+      if #data>8 then
+        nextSeats:SetText("Next seats  "..seatPage.."/"..math.ceil(#data/8))
+      else
+        opponent:SetText(detail.when and date("%d %b %Y  %H:%M",detail.when) or "Match details")
+      end
+      title:SetText(detail.mode.."   /   "..S.RuleLabel(detail.mode,detail.rule,detail.lives).."   /   "..(detail.stake or 0).."g each")
       summary:SetText("Winner: "..winner(detail))
       totals:SetText((detail.rolls or 0).." rolls   /   "..(detail.tiebreaks or 0).." tiebreaks"
         ..(detail.lives and ("   /   "..detail.lives.." HP") or "")
         ..(detail.cap and ("   /   "..detail.cap.." max") or ""))
       if p and (detail.stake or 0)>0 then
-        local amount = detail.totalDue or gold(detail,p)
-        balance:SetText(signed(amount)..(detail.paid and "   Paid" or "   Open"))
+        balance:SetText(settlement(detail,p))
         paid:SetText(detail.paid and "Mark unpaid" or "Mark paid")
-        paid:Show()
+        paid:SetShown(S.NetCopper(detail,p)~=0)
       end
     else
       local filtered = matches(history,mode,rule,rival,me)
@@ -240,7 +246,7 @@ function S.Records(right, history, shown)
     local size = log and 10 or 8
     local count = math.max(1,math.ceil(#data/size))
     if list then page = math.min(page,count) end
-    local offset = list and (page-1)*size or 0
+    local offset = list and (page-1)*size or detail and (seatPage-1)*size or 0
     previous:SetShown(list)
     forward:SetShown(list)
     previous:SetEnabled(page>1)
@@ -263,10 +269,14 @@ function S.Records(right, history, shown)
           score = item.value.." / "..item.cap
           ink = item.value == 1 and "accent" or "muted"
         elseif detail then
-          local side = detail.mode == "Teams" and (item.side or (i%2==1 and "Gold" or "Navy"))
-          name = (detail.first == i and "1st: " or "")..shown(item.name)
+          local seat=offset+i
+          local side = detail.mode == "Teams" and (item.side or (seat%2==1 and "Gold" or "Navy"))
+          name = (detail.first == seat and "1st: " or "")..shown(item.name)
           score = (side and (side.."  ") or "")..(item.won and "W" or "L")
             ..(item.points and ("   "..item.points.." pts") or "")
+          if detail.rule=="Sudden Death" and (detail.stake or 0)>0 then
+            score=S.Money(S.NetCopper(detail,item))
+          end
           ink = item.won and "accent" or "muted"
         elseif ranking then
           name = (offset+i)..".  "..shown(item.name)
@@ -275,9 +285,9 @@ function S.Records(right, history, shown)
           local p = player(item,me)
           name = (p and (p.won and "W   " or "L   ") or "")..winner(item)
           if p and (item.stake or 0)>0 then
-            score = signed(gold(item,p))..(item.paid and "  Paid" or "  Open")
+            score = settlement(item,p)
           else
-            score = item.rule.."  /  "..(item.rolls or 0)
+            score = S.RuleLabel(item.mode,item.rule,item.lives).."  /  "..(item.rolls or 0)
           end
         end
         row.name:SetText(name)

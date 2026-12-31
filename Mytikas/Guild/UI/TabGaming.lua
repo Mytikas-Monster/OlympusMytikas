@@ -144,6 +144,20 @@ local function makeTable(arena)
   end
 end
 
+-- Listen at login, even if the player hasn't opened the lazy-loaded tab.
+local network
+local function connect()
+  if not network then
+    network=S.Network(function(reason)
+      if reason=="invite" then ns.Print("Table invitation received. Open Gaming to join.") end
+    end)
+  end
+  return network
+end
+local login=CreateFrame("Frame")
+login:RegisterEvent("PLAYER_LOGIN")
+login:SetScript("OnEvent",connect)
+
 local function Build(panel)
   local page = W.Page(panel)
   local body = page.Body
@@ -174,20 +188,13 @@ local function Build(panel)
   local function live() return game and not game.winner end
   local function seats() return mode == "Practice" and {names[1],bot} or names end
   local function limit() return (mode == "Practice" or mode == "Duel") and 2 or 40 end
-  local function netGold(g)
-    if not g.stake or g.stake==0 then return 0 end
-    for _,p in ipairs(g.players) do
-      if Names.Same(p.name,ns.PlayerName()) then
-        if g.rule=="Sudden Death" then return S.Won(g,p) and g.stake/(#g.players-1) or -g.stake end
-        return S.Won(g,p) and (g.mode=="Teams" and g.stake or g.stake*(#g.players-1)) or -g.stake
-      end
-    end
-    return 0
-  end
   local locked = text(panel,"Gaming requires membership in a participating guild.",16,"accent",true)
   locked:SetPoint("CENTER")
-  local net
-  net = S.Network(function(reason,msg)
+  local net=connect()
+  for _,ad in ipairs(net:List()) do
+    if ad.invited then browsing=true; break end
+  end
+  net.changed=function(reason,msg)
     local r = net.room
     if reason=="state" then
       chosen=nil
@@ -205,12 +212,15 @@ local function Build(panel)
         if game.winner and not net.watching and lastRecorded~=key then
           S.Record(game,history)
           local result=history[1]
-          result.when,result.netGold,result.match=time(),netGold(game),key
+          result.when,result.match=time(),key
+          for _,p in ipairs(result.players) do
+            if Names.Same(p.name,ns.PlayerName()) then result.netGold=S.NetCopper(result,p)/10000 end
+          end
           if r.originalWinner then
             result.double=true
             result.totalDue=r.originalWinner==game.winner and result.netGold*2 or 0
             local prior=history[2]
-            if prior and prior.match==r.id..":1" then prior.rolledOver=true end
+            if prior and prior.match==r.id..":1" then prior.rolledOver,prior.paid=true,nil end
           end
           lastRecorded=key
         end
@@ -230,7 +240,7 @@ local function Build(panel)
     if draw then
       if reason=="list" then draw() else refresh(msg) end
     end
-  end)
+  end
 
   -- Finished games must never trap the player on a disabled toolbar.
   local function configure(key)
@@ -257,6 +267,8 @@ local function Build(panel)
   end))
   local descriptions={
     Classic="Each roll sets the next ceiling. A 1 costs a life and resets the range.",
+    ["Two Lives"]="Start with two lives. Roll a 1 twice and you are out.",
+    Elimination="One life per seat. A 1 knocks you out. Last player standing wins.",
     Avalanche="The next ceiling is at most half the previous ceiling, down to 2.",
     ["Cursed 7"]="A 1 or a 7 costs a life and resets the range.",
     ["High Roller"]="Highest roll earns a point. Tied leaders roll again. First to two points wins.",
@@ -270,15 +282,15 @@ local function Build(panel)
       if (v~="Sudden Death" and v~="Elimination") or mode=="Table" then
         items[#items+1]={text=value,onClick=function()
           if not configure(value) then return end
-          rule=descriptions[value] and value or "Classic"
+          rule=(value=="Two Lives" or value=="Elimination") and "Classic" or value
           lives=value=="Two Lives" and 2 or 1
-          refresh(descriptions[rule])
+          refresh(descriptions[S.RuleLabel(mode,rule,lives)])
         end}
       end
     end
     return items
   end,145,145),12)
-  W.Tooltip(rules,"Game rules",function() return descriptions[rule] end)
+  W.Tooltip(rules,"Game rules",function() return descriptions[S.RuleLabel(mode,rule,lives)] end)
   local startCap = page:Left(W.Button(page.Bar,"",function()
     if not configure("cap") then return end
     cap = ({[100]=1000,[1000]=10000,[10000]=100})[cap]
@@ -362,7 +374,7 @@ local function Build(panel)
     end,function()
       if not browsing then return "Move a guest or remove them from the table." end
       local ad=ads[firstAd+i-1]
-      if ad then return ad.rule.."   /   Start: "..ad.cap.."   /   Lives: "..ad.lives.."   /   Bet: "..ad.stake.."g" end
+      if ad then return S.RuleLabel(ad.mode,ad.rule,ad.lives).."   /   Start: "..ad.cap.."   /   Lives: "..ad.lives.."   /   Bet: "..ad.stake.."g" end
     end)
   end
   local seatTip = line(left,298,"",12,"muted")
@@ -484,7 +496,7 @@ local function Build(panel)
   end,168)
   play:SetHeight(36)
   play:SetPoint("BOTTOM",arena,"BOTTOM",0,14)
-  W.Tooltip(play,"Summit Roll",function() return descriptions[rule] end)
+  W.Tooltip(play,"Summit Roll",function() return descriptions[S.RuleLabel(mode,rule,lives)] end)
   local double=W.Button(arena,"Double or nothing",function() net:Double() end,178)
   double:SetHeight(36)
   double:SetPoint("LEFT",play,"RIGHT",8,0)
@@ -515,7 +527,7 @@ local function Build(panel)
     bet:SetEnabled(open and not browsing and not net.joining)
     if net.room then bet:SetText(tostring(stake)) end
     selectTab(modes,mode)
-    rules:SetText(rule=="Classic" and (lives==2 and "Two Lives" or mode=="Table" and "Elimination") or rule)
+    rules:SetText(S.RuleLabel(mode,rule,lives))
     hearts:SetEnabled(rule~="High Roller" and rule~="Sudden Death")
     startCap:SetText("Start: "..cap); hearts:SetText(lives..(lives==1 and " life" or " lives"))
     reset:SetText(confirm==true and "Confirm end" or net.joining and "Cancel join" or guest and "Leave table"
@@ -574,7 +586,8 @@ local function Build(panel)
     back:SetEnabled(not net.joining)
     back:SetText(not browsing and "Next seats" or firstAd+7<#ads and "More tables" or "Back to seats")
     local terms=chosen or net.room
-    subtitle:SetText((terms and terms.mode or mode).."   /   "..(terms and terms.rule or rule).."   /   "
+    local label=terms and S.RuleLabel(terms.mode,terms.rule,terms.lives) or S.RuleLabel(mode,rule,lives)
+    subtitle:SetText((terms and terms.mode or mode).."   /   "..label.."   /   "
       ..(stake>0 and (stake.."g each   /   "..(chosen and "Trade manually" or stake*#names.."g pot")) or solo and "Free play" or "Free table"))
     paintTable(roster,mode,game,lives,cap,shown,firstSeat)
     turn:SetText(chosen and ((chosen.watchOnly and "Watch " or "Join ")..shown(chosen.host).."'s table?") or browsing and "Choose a guild table" or open and "Host a guild game"
@@ -583,7 +596,7 @@ local function Build(panel)
     local last = game and game.log[1]
     status:SetText(notice or chosen and (chosen.watchOnly and "Spectators play for no gold." or stake==0 and "Free game. Join or watch." or "Bet "..stake.."g for one game. Pay by trade if you lose.")
       or settled and net.room and net.room.originalWinner and (net.room.originalWinner==game.winner and ("Double win. Pay "..shown(game.winner).." "..(stake*2).."g total.") or "One win each. No gold owed.")
-      or settled and (teams and ("Each loser pays one winning player "..stake.."g.") or rule=="Sudden Death" and "The loser splits their bet between the survivors." or ("Each loser pays "..shown(game.winner).." "..stake.."g by trade."))
+      or settled and (teams and ("Each loser pays one winning player "..stake.."g.") or rule=="Sudden Death" and "Loser splits the bet. See Results for each share." or ("Each loser pays "..shown(game.winner).." "..stake.."g by trade."))
       or last and (shown(last.name).." rolled "..last.value..(game.fuse and "   /   Fuse: "..game.fuse or game.tied and "   /   Tiebreak" or "."))
       or browsing and "Hover over a host to check the rules."
       or solo and "Practice is private and unranked." or open and "Set your bet above. Leave it at 0 for a free game."
