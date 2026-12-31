@@ -1,3 +1,4 @@
+-- luacheck: read globals GetNumSubgroupMembers C_FriendList GetNumWhoResults GetWhoInfo RegisterAddonMessagePrefix
 -- Guild traffic locally, targeted addon whispers for the merger. The WoW-provided
 -- sender identifies the actor; a roll request contains no name or result.
 local _, ns = ...
@@ -470,7 +471,7 @@ function Net:Receive(line,sender)
     else self.changed("list") end
   elseif op=="K" then
     local old=r or self.joining
-    if old and old.id==id and Names.Same(body,ns.PlayerName()) then
+    if old and old.id==id and Names.Same(sender,old.host) and Names.Same(body,ns.PlayerName()) then
       self:Clear("You were removed from the table.")
     end
   elseif op=="F" or op=="X" then
@@ -502,10 +503,14 @@ function Net:Receive(line,sender)
       r.watchers[key]=sender
       self:Publish()
     elseif op=="V" and index and index>1 and vote(r)==body then
+      if self.doubleAccepted then return start(self,true) end
       self.doubleOffered=true
       self.changed("state","Double or nothing offered. Click it to accept.")
     elseif op=="L" and r.watchers[key] then
       r.watchers[key]=nil
+      self:Publish()
+    elseif op=="S" and (r.watchers[key] or index and index>1) and GetTime()>=(self.nextSync or 0) then
+      self.nextSync=GetTime()+1
       self:Publish()
     elseif index and index>1 then
       if op=="L" then
@@ -520,9 +525,6 @@ function Net:Receive(line,sender)
       elseif op=="R" then
         local round,rolls=body:match("^(%d+) (%d+)$")
         self:Advance(sender,tonumber(round),tonumber(rolls))
-      elseif op=="S" and GetTime() >= (self.nextSync or 0) then
-        self.nextSync=GetTime()+1
-        self:Publish()
       end
     end
   end
