@@ -355,6 +355,32 @@ env.MytikasDB = saved.MytikasDB
 fire("ADDON_LOADED", ADDON)
 assert(env.MytikasDB == saved.MytikasDB, "existing settings are preserved")
 fire("PLAYER_LOGIN")
+do
+    local summit = ns.Summit
+    assert(summit.RuleLabel("Table", "Classic", 1) == "Elimination")
+    assert(summit.RuleLabel("Duel", "Classic", 2) == "Two Lives")
+    local win, loss = {won=true}, {won=false}
+    local result = {mode="Duel", stake=500, players={win, loss}, rolledOver=true}
+    assert(summit.NetCopper(result, win) == 0 and summit.NetCopper(result, loss) == 0)
+    result.rolledOver, result.double, result.totalDue = nil, true, 0
+    assert(summit.NetCopper(result, win) == 0 and summit.NetCopper(result, loss) == 0)
+    result.totalDue = -1000
+    assert(summit.NetCopper(result, win) == 10000000 and summit.NetCopper(result, loss) == -10000000)
+    for size=2,40 do
+        local split = {mode="Table", rule="Sudden Death", stake=1, players={loss}}
+        for i=2,size do split.players[i] = {won=true} end
+        local total = 0
+        for _,player in ipairs(split.players) do
+            local amount = summit.NetCopper(split, player)
+            assert(amount % 1 == 0)
+            total = total + amount
+        end
+        assert(total == 0, "Sudden Death shares must add up to the loser's exact stake")
+        if size == 4 then
+            assert(summit.Money(summit.NetCopper(split, split.players[2])) == "+0g 33s 34c")
+        end
+    end
+end
 fire("PLAYER_ENTERING_WORLD", true, false)
 
 -- ---------------------------------------------------------------- checks
