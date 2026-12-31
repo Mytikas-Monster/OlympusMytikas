@@ -3,6 +3,49 @@ local _, ns = ...
 local S, Names = {}, ns.Names
 ns.Summit = S
 
+-- Presets share the Classic wire code. Old records contain mode and lives.
+function S.RuleLabel(mode,rule,lives)
+  if rule=="Classic" then
+    if lives==2 then return "Two Lives" end
+    if mode=="Table" and lives==1 then return "Elimination" end
+  end
+  return rule
+end
+
+-- Settle in integer copper. The first surviving seats take any spare copper.
+-- Use the player's own seat, since alts share the saved history.
+function S.NetCopper(result,player)
+  if not player or result.rolledOver then return 0 end
+  local stake=(result.stake or 0)*10000
+  if result.double then
+    if result.totalDue==0 then return 0 end
+    stake=stake*2
+  end
+  if not player.won then return -stake end
+  if result.mode=="Teams" then return stake end
+  if result.rule=="Sudden Death" then
+    local count,index=0,0
+    for _,p in ipairs(result.players) do
+      if p.won then
+        count=count+1
+        if p==player then index=count end
+      end
+    end
+    if count==0 then return 0 end
+    return math.floor(stake/count)+(index<=stake%count and 1 or 0)
+  end
+  return stake*(#result.players-1)
+end
+
+function S.Money(copper)
+  local n=math.abs(copper)
+  local gold,silver,coins=math.floor(n/10000),math.floor(n/100)%100,n%100
+  local amount=gold.."g"
+  if silver>0 or coins>0 then amount=amount.." "..silver.."s" end
+  if coins>0 then amount=amount.." "..coins.."c" end
+  return (copper<0 and "-" or copper>0 and "+" or "")..amount
+end
+
 function S.Valid(mode,n,rule)
   if type(n) ~= "number" or n%1 ~= 0 or (rule == "Sudden Death" and mode ~= "Table") then return false end
   if mode == "Teams" then return n >= 4 and n <= 40 and n % 2 == 0 end
