@@ -393,7 +393,7 @@ for _, tab in ipairs({ "guide", "recruit", "kos" }) do
     assert(not failed, tab .. " page: " .. tostring(failed))
     assert(OM.UI.Current() == "mytikas" and OM.UI.IsShown(), tab .. " opens in the guild window")
     local close = OM.UI.frame.Close
-    assert(close.OlyCloseMark:GetText() == "X" and close.scripts.OnClick, "visible close control")
+    assert((close.MtkCloseMark or close.OlyCloseMark):GetText() == "X" and close.scripts.OnClick, "visible close control")
     assert(saved.MytikasDB.lastTab == tab, tab .. " is remembered as the last tab")
 end
 local ok, err = pcall(env.SlashCmdList[slashes["/mytikas"]], "")
@@ -440,6 +440,13 @@ local function identity(joined, name, rank, index)
     fire("PLAYER_GUILD_UPDATE", "player")
 end
 local home = "Olympus Mytikas"
+-- The merger introduces AccessGuildName. Prior clients only admit the original guild.
+identity(true, "Mytikas", "Valar", 1)
+local merger = type(OM.AccessGuildName) == "function"
+assert(OM.HasGuildAccess() == merger and OM.HasLeadershipAccess() == merger)
+identity(true, "Mytikas", "Member", 4)
+assert(OM.HasGuildAccess() == merger and not OM.HasLeadershipAccess())
+
 identity(true, home, "Valar", 1)
 OM.Show("officers")
 assert(OM.HasLeadershipAccess() and db.lastTab == "officers")
@@ -454,7 +461,7 @@ store.entries.example = {name="Example", kos=true}
 local book = OM.BigBook.DB()
 book.records.example = {name="Example", level=1}
 for _, alt in ipairs({{false, nil, nil, 0}, {false, home, "Valar", 1},
-                       {true, "Other", "Guild Master", 0}, {true, "Mytikas", "Valar", 1},
+                       {true, "Other", "Guild Master", 0}, {true, "Mytikas Guests", "Valar", 1},
                        {true, nil, nil, 0}}) do
     identity(alt[1], alt[2], alt[3], alt[4])
     assert(not OM.HasGuildAccess() and not OM.HasLeadershipAccess() and not OM.CanManage())
