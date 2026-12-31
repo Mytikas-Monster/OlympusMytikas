@@ -1,3 +1,7 @@
+Mytikas 3.1.2 for WoW Forever 1.60.1
+
+- Open a Summit Roll table, then right-click an online guild member's name in the roster and choose Invite Summit Roll. The invitation is private. Guests still confirm the stake before joining.
+
 Mytikas 3.1.1 for WoW Forever 1.60.1
 
 - A completed double or nothing has one settlement. Split wins and rolled-over stakes no longer ask for payment.

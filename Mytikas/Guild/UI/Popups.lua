@@ -518,11 +518,13 @@ end
 function UI.MemberMenu(m, anchor)
   local L, R = ns.L, ns.Roster
   local can = R.Can()
+  local invite = m.online and ns.Summit.RosterInvite(m.fullName)
   local items = {
     { text = W.ClassName(m.name, m.classFile), isTitle = true },
     { text = L.MEMBER_OPEN_PAGE, onClick = function() UI.ShowMember(m) end },
     { text = L.WHISPER, onClick = function() UI.Whisper(m.fullName) end, disabled = not m.online },
     { text = L.GROUP_INVITE, onClick = function() R.GroupInvite(m) end, disabled = not m.online },
+    { text = "Invite Summit Roll", onClick = invite, disabled = not invite },
     { text = L.COPY_NAME, onClick = function() UI.CopyText(m.name) end },
     { text = L.MY_NOTE_EDIT, onClick = function() UI.EditMyNote(m) end },
   }
@@ -558,6 +560,8 @@ function UI.HookMemberMenu()
     local m = ns.Roster.FindByGuid(context.guid) or ns.Roster.Find(context.name)
     if not m then return end
     root:CreateDivider()
+    local invite = m.online and ns.Summit.RosterInvite(m.fullName)
+    if invite then root:CreateButton("Invite Summit Roll", invite) end
     -- the player's own note, kept only on this computer
     root:CreateButton(ns.L.MY_NOTE_EDIT, function() UI.EditMyNote(m) end)
     -- main and alts set by hand, also only on this computer

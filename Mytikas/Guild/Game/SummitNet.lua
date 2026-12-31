@@ -6,6 +6,7 @@ local S, Names = ns.Summit, ns.Names
 local PREFIX = "MtkSummit2"
 local Net = {}
 Net.__index = Net
+local hosted
 
 function S.Allowed()
   return ns.MergerGuildAllowed(ns.AccessGuildName()) and not ns.Stress.on
@@ -127,6 +128,7 @@ function Net:Send(text,target)
 end
 
 function Net:Clear(msg)
+  if hosted==self then hosted=nil end
   self.room,self.joining,self.parts,self.waiting = nil,nil,nil,nil
   self.paused,self.watching,self.doubleAccepted,self.doubleOffered=nil,nil,nil,nil
   self.ads = {}
@@ -193,11 +195,32 @@ function Net:Advertise(target,invite)
   return self:Send(table.concat({op,r.id,r.mode,ruleCode[r.rule],r.cap,r.lives,#r.names,r.stake}," "),target)
 end
 
+local function hasSeat(net,name)
+  local room=net.room
+  return net:Hosting() and not room.game and #room.names<limits[room.mode] and not seat(room,name)
+end
+
+-- Bind a menu click to the lobby the player saw, even if another opens later.
+function S.RosterInvite(name)
+  if not hosted or not hosted:Ready() or type(name)~="string" then return end
+  name=Names.Normalize(name)
+  local net,room=hosted,hosted.room
+  if name=="" or not hasSeat(net,name) then return end
+  return function()
+    local memberNow=ns.Roster.Find(name)
+    if net.room~=room or not memberNow or not memberNow.online or not net:Invite(name) then
+      ns.Print("Summit Roll invite not sent. Check the table and player, or retry after 10 seconds.")
+      return
+    end
+    ns.Print("Summit Roll invitation sent to "..ns.Anon.Name(name)..".")
+  end
+end
+
 function Net:Invite(name)
   local r=self.room
-  if not self:Hosting() or not self:Check() or r.game or #r.names>=limits[r.mode] or type(name)~="string" then return false end
+  if type(name)~="string" or not self:Hosting() or not self:Check() then return false end
   name=Names.Normalize(name)
-  if name=="" or seat(r,name) or not (member(name) or self:Remote(name)) then return false end
+  if name=="" or not hasSeat(self,name) or not (member(name) or self:Remote(name)) then return false end
   local key=Names.Key(name)
   if GetTime()<(self.nextInvite[key] or 0) then return false end
   self.nextInvite[key]=GetTime()+10
@@ -233,6 +256,7 @@ function Net:Host(mode,rule,cap,lives,stake)
   self.room={id=id,host=me,names={me},mode=mode,rule=rule,cap=cap,lives=lives,stake=stake,round=0,rev=0,
     watchers={},invited={},syncAt={}}
   if not self:Advertise() then return self:Clear("Could not open table. Try again.") end
+  hosted=self
   self.changed("state")
 end
 
