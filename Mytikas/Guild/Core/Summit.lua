@@ -12,11 +12,11 @@ function S.RuleLabel(mode,rule,lives)
   return rule
 end
 
--- Settle in integer copper. The first surviving seats take any spare copper.
+-- Keep legacy gold records in copper. New games use indivisible biscuits.
 -- Use the player's own seat, since alts share the saved history.
-function S.NetCopper(result,player)
+function S.Balance(result,player)
   if not player or result.rolledOver then return 0 end
-  local stake=(result.stake or 0)*10000
+  local stake=(result.stake or 0)*(result.currency=="biscuits" and 1 or 10000)
   if result.double then
     if result.totalDue==0 then return 0 end
     stake=stake*2
@@ -35,6 +35,15 @@ function S.NetCopper(result,player)
     return math.floor(stake/count)+(index<=stake%count and 1 or 0)
   end
   return stake*(#result.players-1)
+end
+
+function S.NetCopper(result,player)
+  if result.currency=="biscuits" then return 0 end
+  return S.Balance(result,player)
+end
+
+function S.Biscuits(n)
+  return n..(n==1 and " Mana Biscuit" or " Mana Biscuits")
 end
 
 function S.Money(copper)
@@ -168,7 +177,7 @@ end
 function S.Record(g,history)
   if not g.winner or g.mode == "Practice" or g.recorded then return end
   g.recorded = true
-  local result = {winner=g.winner,mode=g.mode,rule=g.rule,rolls=g.rolls,players={},stake=g.stake or 0,
+  local result = {winner=g.winner,mode=g.mode,rule=g.rule,rolls=g.rolls,players={},stake=g.stake or 0,currency="biscuits",
     tiebreaks=g.tiebreaks, lives=g.lives, cap=g.start, first=g.first}
   for i,p in ipairs(g.players) do
     result.players[i] = {name=p.name, won=S.Won(g,p), points=p.points, side=p.side}
