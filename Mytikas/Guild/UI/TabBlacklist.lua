@@ -10,7 +10,7 @@ local _, ns = ...
 local W = ns.Widgets
 local UI = ns.UI
 
-local ink = W.OLY.dark
+local ink = W.MTK.dark
 local book = ns.BigBook
 local FindPage = book.Find
 
@@ -42,13 +42,13 @@ end
 local KOS_PIN = "|TInterface\\AddOns\\Mytikas\\Media\\bounty:12:12|t "
 local kosCache, kosAt
 
-local function OlyKey(name)
+local function MtkKey(name)
   return type(name) == "string" and name:lower():gsub("%s+", "") or nil
 end
 
 local function OnOurKosBoard(name)
   local om = rawget(_G, "Mytikas")
-  local key = OlyKey(name)
+  local key = MtkKey(name)
   if not (om and key and type(om.KosList) == "function") then return false end
   local now = ns.Now()
   if not kosCache or (now - (kosAt or 0)) >= 1 then
@@ -56,7 +56,7 @@ local function OnOurKosBoard(name)
     local okList, list = pcall(om.KosList)
     if okList and type(list) == "table" then
       for _, e in ipairs(list) do
-        local k = type(e) == "table" and OlyKey(e.name)
+        local k = type(e) == "table" and MtkKey(e.name)
         if k then set[k] = true end
       end
     end
@@ -602,7 +602,7 @@ local function Build(panel)
   local detail = ns.CreateFrame("Frame", nil, listBox, BackdropTemplateMixin and "BackdropTemplate" or nil)
   detail:SetAllPoints()
   if detail.SetBackdrop then
-    -- the page is opaque: our paper ground with a hairline edge (W.OLY). Nothing of the list
+    -- the page is opaque: our paper ground with a hairline edge (W.MTK). Nothing of the list
     -- shows through, and it is raised above the list's rows once the list is built (below)
     detail:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8",
       edgeSize = 1, insets = { left = 0, right = 0, top = 0, bottom = 0 } })
@@ -646,7 +646,7 @@ local function Build(panel)
   local amber = { 1, 0.76, 0.22 }
   local function headline(parent, text, size, colour)
     local t = W.Text(parent, "GameFontNormal", text)
-    pcall(t.SetFont, t, W.OLY_BOLD or W.HEADER_FONT, size)
+    pcall(t.SetFont, t, W.MTK_BOLD or W.HEADER_FONT, size)
     BlInk(t, colour or ink.heading)
     return t
   end

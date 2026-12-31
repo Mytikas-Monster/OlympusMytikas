@@ -197,7 +197,7 @@ function UI.BuildOverviewEndgame(panel)
     block.Open = W.Text(block, "GameFontDisableSmall")
     block.Open:SetPoint("TOPLEFT", 34, -30)
     block.Open:SetWordWrap(false)
-    W.OlyHover(block)
+    W.MtkHover(block)
     block:SetScript("OnClick", function(self) UI.FilterMembers({ raidKill = self.raid.key }) end)
     view.RaidBlocks[i] = block
     return block

@@ -217,7 +217,7 @@ function Timeline.Create(box, messages, opts)
   function tl:Update(quiet)
     if self.frozen then return end -- the pane is being filled (UI.ChatPane)
     local height = rail:GetHeight() or 0
-    local mode = W.OLY.dark
+    local mode = W.MTK.dark
     local maxOffset, offset = MaxOffset(messages), Offset(messages)
     local thumbHeight = ThumbHeight(height)
     local fraction = maxOffset > 0 and 1 - offset / maxOffset or 1

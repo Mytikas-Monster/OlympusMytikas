@@ -850,7 +850,7 @@ local function Hex(c) return ("|cff%02x%02x%02x"):format(c[1] * 255, c[2] * 255,
 
 -- Tooltip for a roster member (owner frame given); hint replaces the default click hint
 -- Mytikas: a member name in one comparable word (lowercase, no spaces)
-local function OlySquash(name)
+local function MtkSquash(name)
   if type(name) ~= "string" then return nil end
   return name:lower():gsub("%s+", "")
 end
@@ -903,11 +903,11 @@ function UI.MemberTooltip(owner, m, hint)
   do -- Mytikas: our marks, only for members our own client knows
     local om = rawget(_G, "Mytikas")
     if type(om) == "table" then
-      local mine = OlySquash(m.name)
+      local mine = MtkSquash(m.name)
       local okKos, kosList = pcall(om.KosList)
       if okKos and type(kosList) == "table" and mine then
         for _, e in ipairs(kosList) do
-          if type(e) == "table" and OlySquash(e.name) == mine then
+          if type(e) == "table" and MtkSquash(e.name) == mine then
             facts[#facts + 1] = { "Mytikas", "on the Kill on Sight board" }
             break
           end
@@ -918,7 +918,7 @@ function UI.MemberTooltip(owner, m, hint)
       if okBook and type(records) == "table" and mine then
         local n = 0
         for _, r in ipairs(records) do
-          if type(r) == "table" and OlySquash(r.name) == mine then n = n + 1 end
+          if type(r) == "table" and MtkSquash(r.name) == mine then n = n + 1 end
         end
         if n > 0 then facts[#facts + 1] = { "Mytikas", n .. " page(s) in the Big Book of Dickheads" } end
       end

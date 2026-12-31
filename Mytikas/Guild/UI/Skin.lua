@@ -6,9 +6,9 @@
 -- Only that API is called here; nothing of EllesmereUI's own code or art is used.
 --
 -- Mytikas: when no EllesmereUI skin paints the frames (the player does not run it, or turned its
--- skinning off for Guildy), our own flat look takes over - the OLYP table below. Blizzard's template art
+-- skinning off for Guildy), our own flat look takes over - the MTKP table below. Blizzard's template art
 -- (the ornate bronze border, the parchment backdrop, the gold tab and checkbox art) is hidden, and flat
--- ink fills, selawik texts and thin hairlines are drawn instead, in our addon's palette (W.OLY). Display
+-- ink fills, selawik texts and thin hairlines are drawn instead, in our addon's palette (W.MTK). Display
 -- only: every painter leaves the frame's handlers, anchors and sizes exactly as they were, and no new
 -- code here slices textures - flat WHITE8X8 fills only.
 --
@@ -63,20 +63,20 @@ end
 -- painters below only change how a frame looks; handlers, anchors and sizes stay.
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
-local function OlyWidgets()
+local function MtkWidgets()
   return ns.Widgets
 end
 
-local function OlyMode()
-  local W = OlyWidgets()
-  if W and W.OLY then return W.OLY.dark end
+local function MtkMode()
+  local W = MtkWidgets()
+  if W and W.MTK then return W.MTK.dark end
   -- (a palette of our own, should Widgets never have loaded: the dark values)
-  return { ground = { 0.100, 0.105, 0.120 }, hair = { 0.420, 0.440, 0.480 },
-    accent = { 0.620, 0.650, 0.690 }, heading = { 0.840, 0.850, 0.870 },
-    muted = { 0.620, 0.650, 0.690 }, card = { 0.160, 0.170, 0.200 }, track = { 0.160, 0.170, 0.200 } }
+  return { ground = { 0.043, 0.071, 0.118 }, hair = { 0.565, 0.451, 0.290 },
+    accent = { 0.929, 0.761, 0.478 }, heading = { 0.965, 0.933, 0.841 },
+    muted = { 0.745, 0.800, 0.855 }, card = { 0.071, 0.125, 0.196 }, track = { 0.071, 0.125, 0.196 } }
 end
 
-local function OlyTextures(f)
+local function MtkTextures(f)
   local out = {}
   for _, region in ipairs({ f:GetRegions() }) do
     if type(region) == "table" and region.GetObjectType and region:GetObjectType() == "Texture" then
@@ -87,14 +87,14 @@ local function OlyTextures(f)
 end
 
 -- Hides the frame's own art textures (keep: one texture that stays, such as an icon or a mask)
-local function OlyHideArt(f, keepA, keepB)
-  for _, region in ipairs(OlyTextures(f)) do
+local function MtkHideArt(f, keepA, keepB)
+  for _, region in ipairs(MtkTextures(f)) do
     if region ~= keepA and region ~= keepB then pcall(region.Hide, region) end
   end
 end
 
 -- Thin hairline edges all around f: four flat 1px textures, never the game's bordered art.
-local function OlyEdges(f, color, layer)
+local function MtkEdges(f, color, layer)
   local edges = {}
   for i, s in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
     local t = f:CreateTexture(nil, layer or "OVERLAY", nil, 7)
@@ -122,25 +122,25 @@ local function OlyEdges(f, color, layer)
 end
 
 -- A flat grey hover wash in place of the game's gold highlight art
-local function OlyHover(f, alpha)
+local function MtkHover(f, alpha)
   f:SetHighlightTexture(WHITE, "ADD")
   local h = f.GetHighlightTexture and f:GetHighlightTexture()
   if h then
-    local m = OlyMode()
+    local m = MtkMode()
     h:SetVertexColor(m.accent[1], m.accent[2], m.accent[3], 1)
     if h.SetAlpha then h:SetAlpha(alpha or 0.15) end
   end
 end
 
 -- The label of a template button in our bold face and colour
-local function OlyLabel(button, color, size)
-  local W = OlyWidgets()
+local function MtkLabel(button, color, size)
+  local W = MtkWidgets()
   local label = button.GetFontString and button:GetFontString()
   if label then
     label:SetTextColor(color[1], color[2], color[3])
-    if W and W.OLY_BOLD then
+    if W and W.MTK_BOLD then
       local s = select(2, label:GetFont())
-      pcall(label.SetFont, label, W.OLY_BOLD, size or s or 10)
+      pcall(label.SetFont, label, W.MTK_BOLD, size or s or 10)
     end
   end
   return label
@@ -151,13 +151,13 @@ end
 -- getters do not return (left/middle/right pieces): every art texture of the template is swept
 -- away, the state faces the getters DO return are painted flat, and a flat fill of our own is
 -- drawn under it all, so the bronze template never shows through again.
-local function OlyButtonPaint(button)
+local function MtkButtonPaint(button)
   if rawget(button, "guildyFlat") then return end
   rawset(button, "guildyFlat", true)
-  local m = OlyMode()
+  local m = MtkMode()
   -- the hover wash first: it swaps the template's gold hover art out, and what it leaves is
   -- ours (kept by the sweep below)
-  OlyHover(button, 0.15)
+  MtkHover(button, 0.15)
   local hover = button.GetHighlightTexture and button:GetHighlightTexture()
   local normal = m.card
   local pushed = { 0.220, 0.232, 0.264 }
@@ -182,7 +182,7 @@ local function OlyButtonPaint(button)
     end
   end
   -- every other art texture of the template goes (this client's bronze pieces live here)
-  for _, region in ipairs(OlyTextures(button)) do
+  for _, region in ipairs(MtkTextures(button)) do
     if region ~= hover and region ~= rawget(button, "Icon") and not painted[region] then
       pcall(region.Hide, region)
     end
@@ -192,40 +192,40 @@ local function OlyButtonPaint(button)
     local fill = button:CreateTexture(nil, "BACKGROUND", nil, 1)
     fill:SetAllPoints()
     fill:SetColorTexture(normal[1], normal[2], normal[3], 1)
-    button.OlyFill = fill
+    button.MtkFill = fill
   end
   -- a thin hairline around the flat fill, so the button reads on the ink ground
-  OlyEdges(button, m.hair, "BORDER")
-  OlyLabel(button, { 0.980, 0.980, 0.990 })
+  MtkEdges(button, m.hair, "BORDER")
+  MtkLabel(button, { 0.980, 0.980, 0.990 })
 end
 
 -- EditBox: flat ink with a hairline edge, our body face
-local function OlyEditPaint(box)
+local function MtkEditPaint(box)
   if rawget(box, "guildyEdit") then return end
   rawset(box, "guildyEdit", true)
-  local m = OlyMode()
-  OlyHideArt(box)
+  local m = MtkMode()
+  MtkHideArt(box)
   local fill = box:CreateTexture(nil, "BACKGROUND", nil, 1)
   fill:SetAllPoints()
   fill:SetColorTexture(m.ground[1], m.ground[2], m.ground[3], 1)
-  OlyEdges(box, m.hair)
+  MtkEdges(box, m.hair)
   pcall(box.SetTextColor, box, m.heading[1], m.heading[2], m.heading[3])
-  local W = OlyWidgets()
-  if W and W.OLY_BODY then
+  local W = MtkWidgets()
+  if W and W.MTK_BODY then
     local _, size = box:GetFont()
-    pcall(box.SetFont, box, W.OLY_BODY, size or 12)
+    pcall(box.SetFont, box, W.MTK_BODY, size or 12)
   end
 end
 
 -- Checkbox: flat square with a hairline edge and a bold tick; the game's gold check art goes
-local function OlyCheckboxPaint(check)
+local function MtkCheckboxPaint(check)
   if rawget(check, "guildyCheck") then return end
   rawset(check, "guildyCheck", true)
-  local m = OlyMode()
-  local W = OlyWidgets()
+  local m = MtkMode()
+  local W = MtkWidgets()
   -- CheckButton restores its own faces on click, SetChecked and enable.
   -- Remove them before drawing our box; alpha covers clients rejecting nil.
-  for _, region in ipairs(OlyTextures(check)) do
+  for _, region in ipairs(MtkTextures(check)) do
     pcall(region.SetAlpha, region, 0)
     pcall(region.Hide, region)
   end
@@ -261,14 +261,14 @@ local function OlyCheckboxPaint(check)
     e:SetColorTexture(m.hair[1], m.hair[2], m.hair[3], 1)
   end
   local tick = check:CreateFontString(nil, "OVERLAY")
-  tick:SetFont((W and W.OLY_BOLD) or "Fonts\\ARIALN.TTF", 12, "")
+  tick:SetFont((W and W.MTK_BOLD) or "Fonts\\ARIALN.TTF", 12, "")
   tick:SetText("x")
   tick:SetTextColor(m.heading[1], m.heading[2], m.heading[3])
   tick:SetPoint("CENTER", box, "CENTER", 0, 1)
   local function Refresh()
     pcall(tick.SetShown, tick, check.GetChecked and check:GetChecked() or false)
   end
-  check.OlyCheckTick = Refresh
+  check.MtkCheckTick = Refresh
   if hooksecurefunc then pcall(hooksecurefunc, check, "SetChecked", Refresh) end
   check:HookScript("OnClick", Refresh)
   check:HookScript("OnShow", Refresh)
@@ -282,12 +282,12 @@ end
 -- PanelTemplates_SetNumTabs, all called after this paint by the window and the options) re-set
 -- and re-show the Left/Middle/Right pieces and the normal/checked state faces every time they
 -- run, so a one-time Hide loses to the next tab switch. The sweep below therefore runs inside
--- OlyRefresh, and the post-hooks re-run it after every one of those functions: template art is
+-- MtkRefresh, and the post-hooks re-run it after every one of those functions: template art is
 -- hidden and alpha-0ed again. Alpha 0 is the second lock - even where the template shows a
 -- piece again, it stays invisible until something sets an alpha on it.
-local function OlyTabSweep(tab)
-  local bar = rawget(tab, "OlyBar")
-  for _, region in ipairs(OlyTextures(tab)) do
+local function MtkTabSweep(tab)
+  local bar = rawget(tab, "MtkBar")
+  for _, region in ipairs(MtkTextures(tab)) do
     if region ~= bar then
       pcall(region.SetAlpha, region, 0)
       pcall(region.Hide, region)
@@ -318,102 +318,102 @@ local function OlyTabSweep(tab)
   end
 end
 
-local function OlyTabPaint(tab)
+local function MtkTabPaint(tab)
   if rawget(tab, "guildyChip") then return end
   rawset(tab, "guildyChip", true)
-  local W = OlyWidgets()
+  local W = MtkWidgets()
   local label = tab.GetFontString and tab:GetFontString()
-  tab.OlyBar = tab:CreateTexture(nil, "OVERLAY", nil, 7)
-  tab.OlyBar:SetHeight(3)
-  tab.OlyBar:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 0, 1)
-  tab.OlyBar:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", 0, 1)
-  function tab:OlyRefresh(active)
-    local mode = OlyMode()
-    self.OlyActive = active == true
-    OlyTabSweep(self) -- every refresh re-hides/re-alpha-0s what the template last re-showed
-    if self.OlyBar then
-      pcall(self.OlyBar.SetAlpha, self.OlyBar, 1)
-      self.OlyBar:SetShown(active == true)
-      self.OlyBar:SetColorTexture(mode.heading[1], mode.heading[2], mode.heading[3], 1)
+  tab.MtkBar = tab:CreateTexture(nil, "OVERLAY", nil, 7)
+  tab.MtkBar:SetHeight(3)
+  tab.MtkBar:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 0, 1)
+  tab.MtkBar:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", 0, 1)
+  function tab:MtkRefresh(active)
+    local mode = MtkMode()
+    self.MtkActive = active == true
+    MtkTabSweep(self) -- every refresh re-hides/re-alpha-0s what the template last re-showed
+    if self.MtkBar then
+      pcall(self.MtkBar.SetAlpha, self.MtkBar, 1)
+      self.MtkBar:SetShown(active == true)
+      self.MtkBar:SetColorTexture(mode.heading[1], mode.heading[2], mode.heading[3], 1)
     end
     if label then
       -- Selawik lacks Cyrillic and Hangul. Retain the client font on those tabs.
       local locale = ns.Locale and ns.Locale.current
-      if W and W.OLY_BOLD and locale ~= "koKR" and locale ~= "ruRU" and locale ~= "ukUA" then
+      if W and W.MTK_BOLD and locale ~= "koKR" and locale ~= "ruRU" and locale ~= "ukUA" then
         local s = select(2, label:GetFont())
-        pcall(label.SetFont, label, W.OLY_BOLD, s or 10)
+        pcall(label.SetFont, label, W.MTK_BOLD, s or 10)
       end
       local c = active and mode.heading or mode.muted -- active: heading ink; inactive: grey
       label:SetTextColor(c[1], c[2], c[3])
     end
   end
-  tab:OlyRefresh(tab.GetChecked and tab:GetChecked() or false)
+  tab:MtkRefresh(tab.GetChecked and tab:GetChecked() or false)
   -- keep the chips in step with the selected tab, and the template art gone: whenever the game's
   -- tab functions re-mark a tab (SetTab/SelectTab/DeselectTab/TabResize/SetNumTabs), the chips
-  -- refresh after it - the sweep in OlyRefresh hides and alpha-0s whatever they just re-showed
-  if hooksecurefunc and not ns.Skin.OlyTabHooks then
-    ns.Skin.OlyTabHooks = true
+  -- refresh after it - the sweep in MtkRefresh hides and alpha-0s whatever they just re-showed
+  if hooksecurefunc and not ns.Skin.MtkTabHooks then
+    ns.Skin.MtkTabHooks = true
     local function Each(frame, fn)
-      local list = type(frame) == "table" and rawget(frame, "OlyTabs") or nil
+      local list = type(frame) == "table" and rawget(frame, "MtkTabs") or nil
       if list then
         for _, t in ipairs(list) do
-          if t.OlyRefresh then pcall(fn, t) end
+          if t.MtkRefresh then pcall(fn, t) end
         end
       end
     end
     pcall(hooksecurefunc, "PanelTemplates_SetTab", function(frame, index)
-      Each(frame, function(t) t:OlyRefresh((t.GetID and t:GetID() or 0) == index) end)
+      Each(frame, function(t) t:MtkRefresh((t.GetID and t:GetID() or 0) == index) end)
     end)
     pcall(hooksecurefunc, "PanelTemplates_SelectTab", function(t)
-      if type(t) == "table" and t.OlyRefresh then pcall(t.OlyRefresh, t, true) end
+      if type(t) == "table" and t.MtkRefresh then pcall(t.MtkRefresh, t, true) end
     end)
     pcall(hooksecurefunc, "PanelTemplates_DeselectTab", function(t)
-      if type(t) == "table" and t.OlyRefresh then pcall(t.OlyRefresh, t, false) end
+      if type(t) == "table" and t.MtkRefresh then pcall(t.MtkRefresh, t, false) end
     end)
     pcall(hooksecurefunc, "PanelTemplates_TabResize", function(t)
-      if type(t) == "table" and t.OlyRefresh then pcall(t.OlyRefresh, t, t.OlyActive == true) end
+      if type(t) == "table" and t.MtkRefresh then pcall(t.MtkRefresh, t, t.MtkActive == true) end
     end)
     pcall(hooksecurefunc, "PanelTemplates_SetNumTabs", function(frame)
-      Each(frame, function(t) t:OlyRefresh(false) end)
+      Each(frame, function(t) t:MtkRefresh(false) end)
     end)
   end
   -- the engine shows the checked face on SetChecked and swaps in the highlight font on hover:
   -- refresh after both, with the state this chip was last marked with
   if hooksecurefunc and tab.SetChecked then
     pcall(hooksecurefunc, tab, "SetChecked", function(self)
-      if type(self) == "table" and self.OlyRefresh then
-        pcall(self.OlyRefresh, self, self.GetChecked and self:GetChecked() or false)
+      if type(self) == "table" and self.MtkRefresh then
+        pcall(self.MtkRefresh, self, self.GetChecked and self:GetChecked() or false)
       end
     end)
   end
   if tab.HookScript then
-    pcall(tab.HookScript, tab, "OnEnter", function(self) if self.OlyRefresh then pcall(self.OlyRefresh, self, self.OlyActive == true) end end)
-    pcall(tab.HookScript, tab, "OnLeave", function(self) if self.OlyRefresh then pcall(self.OlyRefresh, self, self.OlyActive == true) end end)
-    pcall(tab.HookScript, tab, "OnShow", function(self) if self.OlyRefresh then pcall(self.OlyRefresh, self, self.OlyActive == true) end end)
+    pcall(tab.HookScript, tab, "OnEnter", function(self) if self.MtkRefresh then pcall(self.MtkRefresh, self, self.MtkActive == true) end end)
+    pcall(tab.HookScript, tab, "OnLeave", function(self) if self.MtkRefresh then pcall(self.MtkRefresh, self, self.MtkActive == true) end end)
+    pcall(tab.HookScript, tab, "OnShow", function(self) if self.MtkRefresh then pcall(self.MtkRefresh, self, self.MtkActive == true) end end)
   end
   -- this frame keeps its chip list, so a refresh reaches every chip of the strip
   local owner = tab.GetParent and tab:GetParent()
   if type(owner) == "table" then
-    local list = rawget(owner, "OlyTabs") or {}
+    local list = rawget(owner, "MtkTabs") or {}
     list[#list + 1] = tab
-    rawset(owner, "OlyTabs", list)
+    rawset(owner, "MtkTabs", list)
   end
 end
 
 -- The close template can be texture-only. Give it a label of its own.
-local function OlyClosePaint(button)
-  if button.OlyCloseMark then return end
+local function MtkClosePaint(button)
+  if button.MtkCloseMark then return end
   local mark = button:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  local W = OlyWidgets()
-  if W and W.OLY_BOLD then mark:SetFont(W.OLY_BOLD, 16) end
-  local ink = OlyMode().heading
+  local W = MtkWidgets()
+  if W and W.MTK_BOLD then mark:SetFont(W.MTK_BOLD, 16) end
+  local ink = MtkMode().heading
   mark:SetTextColor(ink[1], ink[2], ink[3])
   mark:SetPoint("CENTER", button, "CENTER", 0, 0)
   mark:SetText("X")
-  button.OlyCloseMark = mark
+  button.MtkCloseMark = mark
   -- WoW shows the template faces again on mouse-up and enable. Fade the pieces
   -- and detach state textures, including faces missing from GetRegions().
-  for _, region in ipairs(OlyTextures(button)) do
+  for _, region in ipairs(MtkTextures(button)) do
     pcall(region.SetAlpha, region, 0)
     pcall(region.Hide, region)
   end
@@ -423,95 +423,95 @@ local function OlyClosePaint(button)
     if face then pcall(face.SetAlpha, face, 0) end
     if set then pcall(set, button, nil) end
   end
-  OlyHover(button, 0.2)
+  MtkHover(button, 0.2)
 end
 
 -- Side tab (the rounded tabs outside the right edge): flat ink with the icon on it; checked
 -- (the tab in use) reads brighter. The icon texture and the tab's mask stay.
-local function OlySidePaint(tab)
+local function MtkSidePaint(tab)
   if rawget(tab, "guildySide") then return end
   rawset(tab, "guildySide", true)
-  OlyHideArt(tab, tab.Icon, tab.Mask)
-  local m = OlyMode()
+  MtkHideArt(tab, tab.Icon, tab.Mask)
+  local m = MtkMode()
   local fill = tab:CreateTexture(nil, "BACKGROUND", nil, 1)
   fill:SetAllPoints()
-  tab.OlyFill = fill
+  tab.MtkFill = fill
   local edge = tab:CreateTexture(nil, "OVERLAY", nil, 6)
   edge:SetPoint("TOPLEFT", tab, "TOPLEFT", 0, 0)
   edge:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 0, 0)
   edge:SetWidth(1)
-  tab.OlyEdge = edge
-  function tab:OlyRefresh(checked)
-    local mode = OlyMode()
-    self.OlyFill:SetColorTexture(checked and mode.track[1] or mode.ground[1],
+  tab.MtkEdge = edge
+  function tab:MtkRefresh(checked)
+    local mode = MtkMode()
+    self.MtkFill:SetColorTexture(checked and mode.track[1] or mode.ground[1],
       checked and mode.track[2] or mode.ground[2], checked and mode.track[3] or mode.ground[3], 1)
-    self.OlyEdge:SetColorTexture(mode.hair[1], mode.hair[2], mode.hair[3], 1)
+    self.MtkEdge:SetColorTexture(mode.hair[1], mode.hair[2], mode.hair[3], 1)
   end
   if hooksecurefunc then
     pcall(hooksecurefunc, tab, "SetChecked", function()
-      if tab.OlyRefresh then pcall(tab.OlyRefresh, tab, tab.GetChecked and tab:GetChecked() or false) end
+      if tab.MtkRefresh then pcall(tab.MtkRefresh, tab, tab.GetChecked and tab:GetChecked() or false) end
     end)
   end
-  tab:OlyRefresh(tab.GetChecked and tab:GetChecked() or false)
+  tab:MtkRefresh(tab.GetChecked and tab:GetChecked() or false)
 end
 
 -- Window (ButtonFrameTemplate): the ornate border, the parchment backdrop, the title-bar art and
 -- the portrait ring go (NineSlice + Bg faded, the template's own art textures hidden); a flat ink
 -- ground and a thin hairline frame drawn instead. The portrait keeps its own content (our logo or
 -- the guild crest drawn over it).
-local function OlyWindowPaint(frame)
+local function MtkWindowPaint(frame)
   if rawget(frame, "guildyShell") then return end
   rawset(frame, "guildyShell", true)
   local nine = rawget(frame, "NineSlice")
   if type(nine) == "table" and nine.SetAlpha then pcall(nine.SetAlpha, nine, 0) end
   local bg = rawget(frame, "Bg")
   if type(bg) == "table" and bg.SetAlpha then pcall(bg.SetAlpha, bg, 0) end
-  OlyHideArt(frame)
+  MtkHideArt(frame)
   local portrait = rawget(frame, "PortraitContainer")
   if type(portrait) == "table" then
-    for _, region in ipairs(OlyTextures(portrait)) do
+    for _, region in ipairs(MtkTextures(portrait)) do
       if region ~= rawget(portrait, "portrait") then pcall(region.Hide, region) end
     end
   end
-  local m = OlyMode()
+  local m = MtkMode()
   local ground = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
   ground:SetAllPoints()
   ground:SetColorTexture(m.ground[1], m.ground[2], m.ground[3], 1)
-  frame.OlyGround = ground
-  frame.OlyArt = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
-  frame.OlyArt:SetAllPoints()
-  pcall(frame.OlyArt.SetTexture, frame.OlyArt, "Interface\\AddOns\\Mytikas\\Media\\paper-topo-dark")
-  frame.OlyEdges = OlyEdges(frame, m.hair, "OVERLAY")
+  frame.MtkGround = ground
+  frame.MtkArt = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+  frame.MtkArt:SetAllPoints()
+  pcall(frame.MtkArt.SetTexture, frame.MtkArt, "Interface\\AddOns\\Mytikas\\Media\\paper-topo-dark")
+  frame.MtkEdges = MtkEdges(frame, m.hair, "OVERLAY")
 end
 
 -- Scroll frame (UIPanelScrollFrameTemplate): the template's inset/border art around the scroll area
 -- goes in BOTH looks - our slim bar paints the track instead (UI/Widgets.lua W.SlimScrollBar, handed
 -- here by W.StyleScroll). EllesmereUI's own scroll bar skin is for another template, so this painter
 -- only takes what the template left: the NineSlice and the region art. Called again it does nothing new.
-local function OlyScrollPaint(frame)
+local function MtkScrollPaint(frame)
   local nine = rawget(frame, "NineSlice")
   if type(nine) == "table" and nine.SetAlpha then pcall(nine.SetAlpha, nine, 0) end
-  OlyHideArt(frame)
+  MtkHideArt(frame)
 end
 -- (registered here, after the painter exists: the PAINT table above is built before it)
-PAINT.Scroll = function(s, frame) OlyScrollPaint(frame) end
+PAINT.Scroll = function(s, frame) MtkScrollPaint(frame) end
 
 -- kind -> our painter, used only when no EllesmereUI skin paints the frames
-local OLY = {
-  Window = OlyWindowPaint,
+local MTK = {
+  Window = MtkWindowPaint,
   Panel = function() end, -- (W.Box paints its own flat ink backdrop, UI/Widgets.lua)
-  Button = OlyButtonPaint,
-  IconButton = OlyButtonPaint,
-  EditBox = OlyEditPaint,
-  Checkbox = OlyCheckboxPaint,
-  Tab = OlyTabPaint,
-  CloseButton = OlyClosePaint,
-  SideTab = OlySidePaint,
-  Scroll = OlyScrollPaint,
+  Button = MtkButtonPaint,
+  IconButton = MtkButtonPaint,
+  EditBox = MtkEditPaint,
+  Checkbox = MtkCheckboxPaint,
+  Tab = MtkTabPaint,
+  CloseButton = MtkClosePaint,
+  SideTab = MtkSidePaint,
+  Scroll = MtkScrollPaint,
 }
 
 -- Paints frame in EllesmereUI's theme as `kind` (a key of PAINT); a frame made before EllesmereUI handed
--- its functions over is painted when they come. Without EllesmereUI it paints our own flat look (OLY).
+-- its functions over is painted when they come. Without EllesmereUI it paints our own flat look (MTK).
 function Skin.Apply(kind, frame, opts)
   if type(frame) ~= "table" then return frame end
   if S then
@@ -519,7 +519,7 @@ function Skin.Apply(kind, frame, opts)
   elseif waiting then
     waiting[#waiting + 1] = { kind, frame, opts }
   else
-    local paint = OLY[kind]
+    local paint = MTK[kind]
     if paint then ns.Try(paint, frame, opts) end
   end
   return frame
@@ -552,7 +552,7 @@ if type(eui) == "table" and type(eui.RegisterSkin) == "function" then
         local list = waiting
         waiting = nil
         for _, entry in ipairs(list or {}) do
-          local paint = OLY[entry[1]]
+          local paint = MTK[entry[1]]
           if paint and type(entry[2]) == "table" then ns.Try(paint, entry[2], entry[3]) end
         end
       end)

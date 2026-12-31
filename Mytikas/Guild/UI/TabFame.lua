@@ -12,7 +12,7 @@ local _, ns = ...
 local W = ns.Widgets
 
 local function FameInk()
-  local h, m = W.OLY.dark.heading, W.OLY.dark.muted
+  local h, m = W.MTK.dark.heading, W.MTK.dark.muted
   return h[1], h[2], h[3], m[1], m[2], m[3]
 end
 
@@ -1032,7 +1032,7 @@ local function MemberTable(titleText, cols, fill)
       row.Text:SetFontObject("GameFontNormal")
       -- Mytikas: the game's gold template face is out - the group row is our heading
       local _, fsize = row.Text:GetFont()
-      if W.OLY_BOLD then pcall(row.Text.SetFont, row.Text, W.OLY_BOLD, fsize or 12) end
+      if W.MTK_BOLD then pcall(row.Text.SetFont, row.Text, W.MTK_BOLD, fsize or 12) end
       FameSet(row.Text, false)
     end
     row.Selected:SetShown(item.stat ~= nil and item.stat == view.detailStat)

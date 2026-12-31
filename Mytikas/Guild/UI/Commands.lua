@@ -539,7 +539,7 @@ function UI.Confirm(text, action, okText, danger)
     if danger then
       label:SetTextColor(1, 0.3, 0.25)
     else
-      local ink = W.OLY.dark.heading
+      local ink = W.MTK.dark.heading
       label:SetTextColor(ink[1], ink[2], ink[3])
     end
   end

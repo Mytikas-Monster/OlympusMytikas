@@ -12,36 +12,37 @@
 --   * one flat texture per surface, never sliced, never texcoord'd
 -- ===========================================================================
 
-local ADDON, OM = ...
-_G.Mytikas = OM
+local ADDON, MtkAddon = ...
+_G.Mytikas = MtkAddon
 -- KoS.lua reads this flag: the window owns the KoS on/off switch
 -- (MytikasDB.kosEnabled) and the one minimap button.
 MytikasLoaded = true
 
 -- ---------------------------------------------------------------- theme
-OM.PAPER = { 0.100, 0.105, 0.120 }
-OM.INK = { 0.840, 0.850, 0.870 }
-OM.BADGE = { 0.380, 0.400, 0.440 }
-OM.SUB = { 0.620, 0.650, 0.690 }
-OM.SOFT = { 0.580, 0.600, 0.640 }
-OM.HAIR = { 0.420, 0.440, 0.480 }
-OM.CARD = { 0.160, 0.170, 0.200 }
-OM.ONINK = { 0.080, 0.080, 0.100 }
-OM.LIVE = { 0.250, 0.650, 0.300 }
-OM.PAPER_ART = "Interface\\AddOns\\Mytikas\\Media\\paper-topo-dark"
-OM.LOGO_ART  = "Interface\\AddOns\\Mytikas\\Media\\mytikas-logo"
-OM.WORDMARK_ART = "Interface\\AddOns\\Mytikas\\Media\\mytikas-wordmark-dark"
-OM.PILL_ON = "Interface\\AddOns\\Mytikas\\Media\\pill-on-dark"
-OM.PILL_OFF = "Interface\\AddOns\\Mytikas\\Media\\pill-off-dark"
-OM.BODY_FONT = "Interface\\AddOns\\Mytikas\\Media\\Fonts\\selawik.ttf"
-OM.BOLD_FONT = "Interface\\AddOns\\Mytikas\\Media\\Fonts\\selawikb.ttf"
+MtkAddon.PAPER = { 0.043, 0.071, 0.118 }
+MtkAddon.INK = { 0.965, 0.933, 0.841 }
+MtkAddon.BADGE = { 0.690, 0.506, 0.251 }
+MtkAddon.SUB = { 0.745, 0.800, 0.855 }
+MtkAddon.SOFT = { 0.680, 0.741, 0.816 }
+MtkAddon.HAIR = { 0.565, 0.451, 0.290 }
+MtkAddon.CARD = { 0.071, 0.125, 0.196 }
+MtkAddon.ONINK = { 0.035, 0.059, 0.098 }
+MtkAddon.LIVE = { 0.250, 0.650, 0.300 }
+local gold = { 0.929, 0.761, 0.478 }
+MtkAddon.PAPER_ART = "Interface\\AddOns\\Mytikas\\Media\\paper-topo-dark"
+MtkAddon.LOGO_ART  = "Interface\\AddOns\\Mytikas\\Media\\mytikas-logo"
+MtkAddon.WORDMARK_ART = "Interface\\AddOns\\Mytikas\\Media\\mytikas-wordmark-dark"
+MtkAddon.PILL_ON = "Interface\\AddOns\\Mytikas\\Media\\pill-on-dark"
+MtkAddon.PILL_OFF = "Interface\\AddOns\\Mytikas\\Media\\pill-off-dark"
+MtkAddon.BODY_FONT = "Interface\\AddOns\\Mytikas\\Media\\Fonts\\mytikasInterMedium.ttf"
+MtkAddon.BOLD_FONT = "Interface\\AddOns\\Mytikas\\Media\\Fonts\\mytikasInterBold.ttf"
 
 -- ---------------------------------------------------------------- fonts
 -- A font file this client refuses must never kill the window build. Probe
 -- each candidate ONCE on a throwaway FontString: SetFont must succeed AND
 -- GetFont must echo the path back. First winner wins; client faces are the
 -- fallback. This is also the diagnostic for "the font did not load".
-OM.fontUsed = nil
+MtkAddon.fontUsed = nil
 do
 	local probeHost = CreateFrame("Frame", nil, UIParent)
 	probeHost:Hide()
@@ -73,25 +74,25 @@ do
 		end
 		return nil
 	end
-	local body = pick({ "Interface\\AddOns\\Mytikas\\Media\\Fonts\\selawik.ttf", "Interface\\AddOns\\Mytikas\\Media\\Fonts\\selawik", "Fonts\\FRIZQT__.TTF" })
-	local bold = pick({ "Interface\\AddOns\\Mytikas\\Media\\Fonts\\selawikb.ttf", "Interface\\AddOns\\Mytikas\\Media\\Fonts\\selawikb", "Fonts\\2002B.TTF" })
-	if body then OM.BODY_FONT = body end
-	if bold then OM.BOLD_FONT = bold end
-	OM.fontUsed = bold or body
+	local body = pick({ "Interface\\AddOns\\Mytikas\\Media\\Fonts\\mytikasInterMedium.ttf", "Interface\\AddOns\\Mytikas\\Media\\Fonts\\mytikasInterMedium", "Fonts\\FRIZQT__.TTF" })
+	local bold = pick({ "Interface\\AddOns\\Mytikas\\Media\\Fonts\\mytikasInterBold.ttf", "Interface\\AddOns\\Mytikas\\Media\\Fonts\\mytikasInterBold", "Fonts\\2002B.TTF" })
+	if body then MtkAddon.BODY_FONT = body end
+	if bold then MtkAddon.BOLD_FONT = bold end
+	MtkAddon.fontUsed = bold or body
 	probeHost:SetParent(nil)
 end
 
 -- ---------------------------------------------------------------- chat
-function OM.Say(msg)
+function MtkAddon.Say(msg)
 	local line = "|cffffffffMytikas|r: " .. tostring(msg)
-	if OM.HoldLocal and OM.HoldLocal(line) then return end
+	if MtkAddon.HoldLocal and MtkAddon.HoldLocal(line) then return end
 	if DEFAULT_CHAT_FRAME then
 		pcall(DEFAULT_CHAT_FRAME.AddMessage, DEFAULT_CHAT_FRAME, line)
 	end
 end
 
 -- A tooltip helper: hover any control and it says what the click does.
-function OM.Tip(b, title, ...)
+function MtkAddon.Tip(b, title, ...)
 	if not b then return end
 	local lines = { ... }
 	b:SetScript("OnEnter", function(self)
@@ -114,7 +115,7 @@ end
 -- An ink-on-paper label with an exact size, so nothing depends on the game's
 -- gold template faces. Bold is the DEFAULT: the mockups were drawn entirely
 -- in Arial Narrow Bold, and that is the look the guild approved.
-function OM.Label(parent, size, text, r, g, b, justify, layer, bold)
+function MtkAddon.Label(parent, size, text, r, g, b, justify, layer, bold)
 	local fs = parent:CreateFontString(nil, layer or "OVERLAY")
 	if bold == nil then bold = true end
 	-- small text gets a lift: the client rasterises tiny sizes thin and soft,
@@ -122,7 +123,7 @@ function OM.Label(parent, size, text, r, g, b, justify, layer, bold)
 	if size and size <= 10 then size = size + 2
 	elseif size and size <= 12 then size = size + 1 end
 	-- plain rendering: MONOCHROME aliasing read as bitmap at these sizes
-	local fontPath = bold and OM.BOLD_FONT or OM.BODY_FONT
+	local fontPath = bold and MtkAddon.BOLD_FONT or MtkAddon.BODY_FONT
 	if not pcall(fs.SetFont, fs, fontPath, size or 12) then
 		-- a face this client refuses must never kill the page build
 		pcall(fs.SetFont, fs, bold and "Fonts\\2002B.TTF" or "Fonts\\FRIZQT__.TTF", size or 12)
@@ -133,15 +134,15 @@ function OM.Label(parent, size, text, r, g, b, justify, layer, bold)
 	if r then
 		fs:SetTextColor(r, g, b)
 	else
-		fs:SetTextColor(OM.INK[1], OM.INK[2], OM.INK[3])
+		fs:SetTextColor(MtkAddon.INK[1], MtkAddon.INK[2], MtkAddon.INK[3])
 	end
 	return fs
 end
 
 -- ---------------------------------------------------------------- surfaces
 -- Four 1px strips along a frame's edges (textures have no SetThickness).
-function OM.HairEdges(f, colour, level)
-	local c = colour or OM.HAIR
+function MtkAddon.HairEdges(f, colour, level)
+	local c = colour or MtkAddon.HAIR
 	local edges = {
 		{ "TOPLEFT", "TOPRIGHT", 0, 0, 0, -1 },
 		{ "BOTTOMLEFT", "BOTTOMRIGHT", 0, 1, 0, 0 },
@@ -159,13 +160,13 @@ function OM.HairEdges(f, colour, level)
 end
 
 -- The one window background: a flat paper base under the contour picture.
-function OM.ApplyPaper(f)
+function MtkAddon.ApplyPaper(f)
 	f.koFill = f:CreateTexture(nil, "BACKGROUND", nil, 0)
 	f.koFill:SetAllPoints(f)
-	f.koFill:SetColorTexture(OM.PAPER[1], OM.PAPER[2], OM.PAPER[3])
+	f.koFill:SetColorTexture(MtkAddon.PAPER[1], MtkAddon.PAPER[2], MtkAddon.PAPER[3])
 	f.koPage = f:CreateTexture(nil, "BACKGROUND", nil, 1)
 	f.koPage:SetAllPoints(f)
-	pcall(f.koPage.SetTexture, f.koPage, OM.PAPER_ART)
+	pcall(f.koPage.SetTexture, f.koPage, MtkAddon.PAPER_ART)
 	return f
 end
 
@@ -174,7 +175,7 @@ end
 -- TOPRIGHT with b measured DOWN from the top - so a card at top t with height
 -- h is Card(parent, l, t, -inset, -(t + h)). This keeps every card inside its
 -- parent no matter how the parent is sized.
-function OM.Card(parent, l, t, r, b)
+function MtkAddon.Card(parent, l, t, r, b)
 	local box = CreateFrame("Frame", nil, parent)
 	-- Explicit anchors AND an explicit size. This client drops the
 	-- (point, x, y) shorthand outright and does not derive a rectangle from a
@@ -187,16 +188,17 @@ function OM.Card(parent, l, t, r, b)
 	box.card = true
 	local fill = box:CreateTexture(nil, "BACKGROUND", nil, 1)
 	fill:SetAllPoints(box)
-	fill:SetColorTexture(OM.CARD[1], OM.CARD[2], OM.CARD[3], 1)
-	OM.HairEdges(box, OM.HAIR, 3)
+	fill:SetColorTexture(MtkAddon.CARD[1], MtkAddon.CARD[2], MtkAddon.CARD[3], 1)
+	box.mytikasCardFill = fill
+	MtkAddon.HairEdges(box, MtkAddon.HAIR, 3)
 	return box
 end
 
 -- The same card, but clickable: on this client ONLY a Button may carry an
 -- OnClick handler - a plain Frame refuses SetScript("OnClick").
-function OM.CardButton(parent, l, t, r, b)
+function MtkAddon.CardButton(parent, l, t, r, b)
 	local box = CreateFrame("Button", nil, parent)
-	-- explicit anchors AND an explicit size, like OM.Card
+	-- explicit anchors AND an explicit size, like MtkAddon.Card
 	box:SetPoint("TOPLEFT", parent, "TOPLEFT", l, t)
 	local w = (parent:GetWidth() or 0) + r - l
 	local h = (-b) - (-t)
@@ -206,8 +208,8 @@ function OM.CardButton(parent, l, t, r, b)
 	box:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	local fill = box:CreateTexture(nil, "BACKGROUND", nil, 1)
 	fill:SetAllPoints(box)
-	fill:SetColorTexture(OM.CARD[1], OM.CARD[2], OM.CARD[3], 1)
-	OM.HairEdges(box, OM.HAIR, 3)
+	fill:SetColorTexture(MtkAddon.CARD[1], MtkAddon.CARD[2], MtkAddon.CARD[3], 1)
+	MtkAddon.HairEdges(box, MtkAddon.HAIR, 3)
 	return box
 end
 
@@ -218,14 +220,14 @@ end
 --   tab      bare ink text + underline      (page tabs)
 --   pill-on / pill-off                      (the KoS switch, textured pill)
 --   chip / chip-on                          (sub-tab chips)
-function OM.Button(parent, text, w, h, style, staticCaption)
+function MtkAddon.Button(parent, text, w, h, style, staticCaption)
 	local b = CreateFrame("Button", nil, parent)
 	b:SetSize(w or 120, h or 24)
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	local styleNow = style or "ghost"
 	b.bg = b:CreateTexture(nil, "BACKGROUND", nil, 1)
 	b.bg:SetAllPoints(b)
-	local fs = OM.Label(b, 12, text or "", 0.98, 0.98, 0.99, "CENTER")
+	local fs = MtkAddon.Label(b, 12, text or "", 0.98, 0.98, 0.99, "CENTER")
 	fs:SetAllPoints(b)
 	fs:SetJustifyV("MIDDLE")
 	b.Label = fs
@@ -250,7 +252,7 @@ function OM.Button(parent, text, w, h, style, staticCaption)
 	for i = 1, #edges do
 		local e = edges[i]
 		local line = b:CreateTexture(nil, "OVERLAY", nil, 2)
-		line:SetColorTexture(OM.HAIR[1], OM.HAIR[2], OM.HAIR[3])
+		line:SetColorTexture(MtkAddon.HAIR[1], MtkAddon.HAIR[2], MtkAddon.HAIR[3])
 		line:SetPoint("TOPLEFT", b, e[1], e[3], e[4])
 		line:SetPoint("BOTTOMRIGHT", b, e[2], e[5], e[6])
 		line:Hide()
@@ -258,30 +260,30 @@ function OM.Button(parent, text, w, h, style, staticCaption)
 	end
 
 	local function paint(hover)
-		local ink = OM.INK
+		local ink = MtkAddon.INK
 		if styleNow == "pill-on" then
-			b.bg:SetTexture(OM.PILL_ON)
+			b.bg:SetTexture(MtkAddon.PILL_ON)
 			fs:SetTextColor(0.98, 0.98, 0.99)
 			for i = 1, #edgeTex do edgeTex[i]:Hide() end
 		elseif styleNow == "pill-off" then
-			b.bg:SetTexture(OM.PILL_OFF)
+			b.bg:SetTexture(MtkAddon.PILL_OFF)
 			fs:SetTextColor(ink[1], ink[2], ink[3])
 			for i = 1, #edgeTex do edgeTex[i]:Hide() end
 		elseif styleNow == "primary" or styleNow == "chip-on" then
 			if hover then
-				b.bg:SetColorTexture(ink[1] + (1 - ink[1]) * 0.18, ink[2] + (1 - ink[2]) * 0.18,
-					ink[3] + (1 - ink[3]) * 0.18)
+				b.bg:SetColorTexture(gold[1] + (1 - gold[1]) * 0.18, gold[2] + (1 - gold[2]) * 0.18,
+					gold[3] + (1 - gold[3]) * 0.18)
 			else
-				b.bg:SetColorTexture(ink[1], ink[2], ink[3])
+				b.bg:SetColorTexture(gold[1], gold[2], gold[3])
 			end
-			fs:SetTextColor(OM.ONINK[1], OM.ONINK[2], OM.ONINK[3])
+			fs:SetTextColor(MtkAddon.ONINK[1], MtkAddon.ONINK[2], MtkAddon.ONINK[3])
 			for i = 1, #edgeTex do edgeTex[i]:Hide() end
 		elseif styleNow == "tab" then
 			b.bg:SetColorTexture(1, 1, 1, 0)
 			fs:SetTextColor(ink[1], ink[2], ink[3])
 			for i = 1, #edgeTex do edgeTex[i]:Hide() end
 		else
-			b.bg:SetColorTexture(OM.CARD[1], OM.CARD[2], OM.CARD[3])
+			b.bg:SetColorTexture(MtkAddon.CARD[1], MtkAddon.CARD[2], MtkAddon.CARD[3])
 			fs:SetTextColor(ink[1], ink[2], ink[3])
 			for i = 1, #edgeTex do edgeTex[i]:Show() end
 		end
@@ -300,7 +302,7 @@ end
 -- ---------------------------------------------------------------- windows
 -- A plain, chromeless window: paper, hairline edge, drag, ESC-close.
 -- The caller adds its own header row (badge + title + close button).
-function OM.Window(name, w, h, strata)
+function MtkAddon.Window(name, w, h, strata)
 	local f = CreateFrame("Frame", name, UIParent)
 	f:SetSize(w, h)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 30)
@@ -313,8 +315,8 @@ function OM.Window(name, w, h, strata)
 	f:SetScript("OnDragStart", function(self) self:StartMoving() end)
 	f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 	f:Hide()
-	OM.ApplyPaper(f)
-	OM.HairEdges(f, OM.HAIR, 2)
+	MtkAddon.ApplyPaper(f)
+	MtkAddon.HairEdges(f, MtkAddon.HAIR, 2)
 	if type(UISpecialFrames) == "table" then
 		local exists = false
 		for i = 1, #UISpecialFrames do
@@ -327,31 +329,31 @@ end
 
 -- A standard header row inside a window: badge, ink title, grey subtitle and
 -- a flat close button. Returns the close button so ESC-style hiding works.
-function OM.Header(f, title, subtitle, emblemArt, wideArt)
-	local close = OM.Button(f, "X", 26, 22, "ghost")
+function MtkAddon.Header(f, title, subtitle, emblemArt, wideArt)
+	local close = MtkAddon.Button(f, "X", 26, 22, "ghost")
 	close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -20, -24)
 	close:SetScript("OnClick", function() f:Hide() end)
-	OM.Tip(close, "Close", "Escape also closes the window.")
+	MtkAddon.Tip(close, "Close", "Escape also closes the window.")
 	f.CloseButton = close
 	if wideArt then
 		-- the lockup logo: the wordmark over the faded mountains, with the
 		-- subtitle baked in - no separate badge or title labels
-		f.omLogo = f:CreateTexture(nil, "ARTWORK", nil, 2)
-		f.omLogo:SetSize(312, 78)
-		f.omLogo:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -12)
-		f.omLogo:SetTexture(wideArt)
+		f.mtkLogo = f:CreateTexture(nil, "ARTWORK", nil, 2)
+		f.mtkLogo:SetSize(312, 78)
+		f.mtkLogo:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -12)
+		f.mtkLogo:SetTexture(wideArt)
 	else
 		if emblemArt then
-			f.omLogo = f:CreateTexture(nil, "ARTWORK", nil, 2)
-			f.omLogo:SetSize(48, 48)
-			f.omLogo:SetPoint("CENTER", f, "TOPLEFT", 40, -42)
-			f.omLogo:SetTexture(emblemArt)
+			f.mtkLogo = f:CreateTexture(nil, "ARTWORK", nil, 2)
+			f.mtkLogo:SetSize(48, 48)
+			f.mtkLogo:SetPoint("CENTER", f, "TOPLEFT", 40, -42)
+			f.mtkLogo:SetTexture(emblemArt)
 		end
-		f.omTitle = OM.Label(f, 24, title, OM.INK[1], OM.INK[2], OM.INK[3], "LEFT", nil, true)
-		f.omTitle:SetPoint("TOPLEFT", f, "TOPLEFT", 70, -26)
+		f.mtkTitle = MtkAddon.Label(f, 24, title, MtkAddon.INK[1], MtkAddon.INK[2], MtkAddon.INK[3], "LEFT", nil, true)
+		f.mtkTitle:SetPoint("TOPLEFT", f, "TOPLEFT", 70, -26)
 		if subtitle then
-			f.omSubtitle = OM.Label(f, 10, subtitle, OM.SUB[1], OM.SUB[2], OM.SUB[3])
-			f.omSubtitle:SetPoint("TOPLEFT", f, "TOPLEFT", 70, -58)
+			f.mtkSubtitle = MtkAddon.Label(f, 10, subtitle, MtkAddon.SUB[1], MtkAddon.SUB[2], MtkAddon.SUB[3])
+			f.mtkSubtitle:SetPoint("TOPLEFT", f, "TOPLEFT", 70, -58)
 		end
 	end
 	return close

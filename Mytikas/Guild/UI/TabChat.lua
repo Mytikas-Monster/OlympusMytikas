@@ -17,27 +17,27 @@ local function ChatColor(kind)
   return 0.25, 1, 0.25
 end
 
-local function OlyHex(slot, fallback)
-  local c = W.OLY.dark[slot] or fallback or { 0.620, 0.650, 0.690 }
+local function MtkHex(slot, fallback)
+  local c = W.MTK.dark[slot] or fallback or { 0.620, 0.650, 0.690 }
   return string.format("|cff%02x%02x%02x", math.floor(c[1] * 255 + 0.5),
     math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5))
 end
 
 -- Mytikas: a speaker's guild rank beside their name. Our dragon goes BEFORE the name for
 -- the four tier ranks (Eru Iluvatar gold, Valar silver, Maiar bronze, Eonwe red) - the same
--- inline |T art our game-chat filter wears, through UI.OlyDragon's own pcall chain. The rank
+-- inline |T art our game-chat filter wears, through UI.MtkDragon's own pcall chain. The rank
 -- itself goes AFTER the name as a small sub-grey label (" <Valar>"): an exact guildmate is
 -- read from the roster the members list uses (full-name key, so two guildmates sharing a
 -- first name never swap ranks - Board.RankOf matches on the first word alone and would hand
 -- the earlier one's rank to the later one), and anyone that misses - a first-name-only
 -- sender, a roster scan that has not landed yet - falls back to the bounty board's roster
--- scan (OM.Board.RankOf, TTL-cached there). Only names a roster knows get either; everyone
+-- scan (MtkAddon.Board.RankOf, TTL-cached there). Only names a roster knows get either; everyone
 -- else - and every Discord handle (FormatLine) - shows nothing.
 local function SpeakerRank(sender)
   local dragon = ""
   local om = rawget(_G, "Mytikas")
-  if sender and type(UI) == "table" and type(UI.OlyDragon) == "function" then
-    local okDragon, art = pcall(UI.OlyDragon, { name = sender })
+  if sender and type(UI) == "table" and type(UI.MtkDragon) == "function" then
+    local okDragon, art = pcall(UI.MtkDragon, { name = sender })
     if okDragon and type(art) == "string" then dragon = art end
   end
   -- A first-name-only sender (UnitName gives the first name only on this client; a
@@ -71,24 +71,24 @@ local function SpeakerRank(sender)
     end
   end
   local label = ""
-  if rankName then label = " " .. OlyHex("muted") .. "<" .. rankName .. ">|r" end
+  if rankName then label = " " .. MtkHex("muted") .. "<" .. rankName .. ">|r" end
   return dragon, label
 end
 
 local function Stamp(ts)
   if not ts or ts <= 0 then return "" end
-  return OlyHex("muted") .. date("%H:%M", ts) .. "|r "
+  return MtkHex("muted") .. date("%H:%M", ts) .. "|r "
 end
 
 local function FormatLine(line)
-  if line.system then return Stamp(line.ts) .. OlyHex("muted") .. line.text .. "|r" end
+  if line.system then return Stamp(line.ts) .. MtkHex("muted") .. line.text .. "|r" end
   -- our dragon BEFORE the name (tier ranks) and the rank label AFTER it; a Discord
   -- name without a character is no guild member, so it never wears either, even when
   -- the handle happens to match a member's first name
   local dragon, rankLabel = "", ""
   if not line.plain then dragon, rankLabel = SpeakerRank(line.sender) end
   -- an author who left the guild and whose name nobody knows any more: grey, not clickable
-  local link = line.unknown and (OlyHex("muted") .. "[" .. line.sender .. "]|r")
+  local link = line.unknown and (MtkHex("muted") .. "[" .. line.sender .. "]|r")
     -- a Discord name without a character (Discord integration): Blizzard's Discord blue, not clickable
     or line.plain and ("|cffe0e3ff[" .. line.sender .. "]|r")
     or ("|Hplayer:" .. (line.senderFull or line.sender) .. "|h[" .. W.ClassName(line.sender, line.classFile) .. "]|h")
@@ -240,7 +240,7 @@ function UI.ChatPane(chatBox, opts)
     for _, line in ipairs(lines) do
       local day = line.ts and line.ts > 0 and date("%Y-%m-%d", line.ts)
       if day and day ~= lastDay then
-        frame:AddMessage(OlyHex("heading") .. "—— " .. DayLabel(line.ts) .. " ——|r", 1, 1, 1)
+        frame:AddMessage(MtkHex("heading") .. "—— " .. DayLabel(line.ts) .. " ——|r", 1, 1, 1)
         count = count + 1
         days[#days + 1] = { index = count, ts = line.ts }
         lastDay = day
@@ -301,7 +301,7 @@ function UI.ChatInput(parent, onSend)
     self.Channel:SetText(label .. ":")
     self.Channel:SetTextColor(r, g, b)
     self.Placeholder:SetText(placeholder or "")
-    local sub = W.OLY.dark.muted
+    local sub = W.MTK.dark.muted
     self.Placeholder:SetTextColor(sub[1], sub[2], sub[3])
     self:SetTextInsets(math.ceil(self.Channel:GetStringWidth() or 40) + 8, 4, 0, 0)
     self.Placeholder:SetShown((self:GetText() or "") == "")
@@ -394,10 +394,10 @@ local function Build(panel)
     -- an alt shows its main dimmed after its name ("Forever Andy · Ran Fred"): who is behind the twink
     -- (CurseForge, 2026-12-14); cut off at the end when the row is short, the alt's name stays whole
     -- Mytikas: our rank dragon before the name (the same coil everywhere in our addon)
-    local name = UI.OlyDragon(m) .. UI.WithRankMark(W.ClassName(m.name, m.classFile), m.rankIndex)
+    local name = UI.MtkDragon(m) .. UI.WithRankMark(W.ClassName(m.name, m.classFile), m.rankIndex)
     local mainKey = ns.GameActivity.MainOf(m.key)
     local main = mainKey and ns.Roster.Find(mainKey)
-    if main then name = name .. OlyHex("muted") .. L.SEP .. (ns.DisplayName(main.name) or main.name) .. "|r" end
+    if main then name = name .. MtkHex("muted") .. L.SEP .. (ns.DisplayName(main.name) or main.name) .. "|r" end
     row.Name:SetText(name)
     row.Zone:SetText(m.zone or "")
     -- the two primary professions as icons, when switched on (settings.chatProfs, the options; off by
@@ -503,7 +503,7 @@ local function Build(panel)
 
   function view:RenderChat()
     local locked = ns.ChatLockdown()
-    local ink = W.OLY.dark.heading
+    local ink = W.MTK.dark.heading
     self.Locked.Text:SetTextColor(ink[1], ink[2], ink[3])
     self.Locked:SetShown(locked)
     if locked then

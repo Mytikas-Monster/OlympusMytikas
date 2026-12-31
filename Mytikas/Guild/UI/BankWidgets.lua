@@ -8,7 +8,7 @@ local B = ns.Bank
 
 local function BankTint(text, slot)
   if type(text) == "table" and text.SetTextColor then
-    local c = W.OLY.dark[slot]
+    local c = W.MTK.dark[slot]
     if c then text:SetTextColor(c[1], c[2], c[3]) end
   end
 end
@@ -191,7 +191,7 @@ function UI.BankWidgets(parent, view)
   balance.List = W.ScrollList(balance, ROW, function(row)
     row.Picked = row:CreateTexture(nil, "BORDER")
     row.Picked:SetAllPoints()
-    local pickedColor = W.OLY.dark.accent
+    local pickedColor = W.MTK.dark.accent
     row.Picked:SetColorTexture(pickedColor[1], pickedColor[2], pickedColor[3], 0.28)
     row.Cells = {}
     for _, key in ipairs(KEYS) do
@@ -209,7 +209,7 @@ function UI.BankWidgets(parent, view)
     row.Bar:SetHeight(ROW - 10)
     row.Click = ns.CreateFrame("Button", nil, row)
     row.Click:SetAllPoints()
-    W.OlyHover(row.Click)
+    W.MtkHover(row.Click)
     row.Click:SetScript("OnClick", function()
       local m = row.member
       if not m then return end
@@ -218,7 +218,7 @@ function UI.BankWidgets(parent, view)
     end)
   end, function(row, m)
     local c = balance.cols
-    local pickedColor = W.OLY.dark.accent
+    local pickedColor = W.MTK.dark.accent
     row.Picked:SetColorTexture(pickedColor[1], pickedColor[2], pickedColor[3], 0.28)
     for key, cell in pairs(row.Cells) do
       BankTint(cell, (key == "rankIndex" or key == "last") and "muted" or "heading")

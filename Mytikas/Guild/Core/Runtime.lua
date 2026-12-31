@@ -393,8 +393,7 @@ end
 -- stored under that name with another realm text when none is stored under it; nil when not in a guild
 -- or nothing is known to key it with
 function ns.GuildKey()
-  if not ns.HasGuildAccess() then return nil end
-  local name = "Olympus Mytikas"
+  local name = ns.AccessGuildName()
   if not name then return nil end
   local ruleset = ns.Ruleset()
   if ruleset then return name .. "@" .. ruleset end

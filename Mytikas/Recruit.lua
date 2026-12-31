@@ -1,6 +1,6 @@
-local OM = _G.Mytikas
+local MtkAddon = _G.Mytikas
 local Recruit = {}
-OM.Recruit = Recruit
+MtkAddon.Recruit = Recruit
 
 local ECHO_WAIT = 4    -- how long the client gets to echo our own post back
 local SLOT_GENERAL = 1   -- /1
@@ -8,68 +8,68 @@ local SLOT_TRADE = 2     -- /2
 
 ---- the ads ----------------------------------------------------------------
 local ADS = {
-	"<Mytikas> Looking for players who want a steady raid group. We progress together, keep loot fair and help new members learn the fights. Raids, dungeons and PvP every week. Whisper me if you want to join.",
-	"<Mytikas> Everyone's recruiting gods. We're recruiting people who can be on time. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> We're not hardcore. We're consistent. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> We're not selling a dream. We're selling a raid slot. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Our recruitment pitch: we log in. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Less \"elite\", more \"on time\". Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> We're not Mythic. We're mythic-adjacent. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Mytikas is a mountain, not a personality test. Climb it with us. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Altitude high, attitude reasonable. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Summit views, dungeon queues, zero loot drama. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Your last guild had a great name too. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> We've seen your pug logs. We're not scared. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> You've been carried by worse. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> No interview, no entrance fee. Just don't be the reason we wipe. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Wanted: people who read the tactic before the pull. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> We don't recruit numbers. We recruit people who don't stand in fire. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Gear is replaceable. The person who reads chat is not. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Bring flasks, bring opinions. Only one of those is welcome. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> If your last guild died, we know. We're the ones still here. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> We don't promise server firsts. We promise nobody raids alone. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> We're not gods. We're the ones the gods ask for advice. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Great view, mid-tier egos. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> We're not the biggest guild on the peak. Just the one that doesn't fall off. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> No gods, no carries, no drama on the climb. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Bring a working mic and a working character. That's the entry exam. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> We down it, we split it, we log off. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> You bring the effort, we bring the repairs. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> We're the guild you join when the last one stopped logging in. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Consistency beats talent. The peak knows the difference. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> We raid like people with jobs, not like gods with worshippers. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> The mountain doesn't make gods. It makes regulars. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Highest peak on Mytikas. We need climbers, not tourists. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> THE SUMMIT IS CLAIMED IN BLOOD! Join our ranks, crush our enemies, and carve your legend into Azeroth. Steel in our hands. Thunder in our hearts. No mercy. Raids, PVP, Dungeons. Community at the top. Whisper me for an invite.",
-	"<Mytikas> Is Recruiting! Peak Mytikas! Join for the events, the banter, and our shared disdain for the Red Menace. Other guilds judge by Race and Class; here you are an Equal. Raids, PVP, Dungeons. Community at the top. Whisper me for an invite.",
-	"<Mytikas> They say we want everyone on this server in the guild. They are right and you are behind schedule. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They call it mass recruitment spam. We call it a queue. Read the ad, join the queue. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They built an addon to mute us. Install it. We will still be raiding. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They say we lag the server. Six hundred of us in one zone. Bring a friend, we will crash yours too. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They say we are a cult. Cults keep their members. Your guild loses theirs. Pick one. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They say we are Twitch chat with a tabard. Twitch chat outnumbers your raid team. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They say we are taking over the server. We are still taking applications. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They want us permabanned. Your guild cannot fill a raid. Those are the two facts. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They say our recruitment is a plague. Plagues spread. Consider yourself exposed. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They say we ruined trade chat. Trade chat was ruined before we logged in. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They say the tag is a blacklist. Every blacklist makes the roster tighter. Get in. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They say we ruin Alliance. Alliance was already ruined. We are just louder about it. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They say we break the player limit. Limits exist to be broken. Come help. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They are renaming us to dodge the addon filters. The roster is not being renamed. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They say we are brainrot. We are just Right. And we take your raiders. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> There is a thread about us on the subreddit. It has more comments than your guild has members. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They wrote three paragraphs about why we should be banned. Nobody in their guild has cleared the raid. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They are petitioning the developers to remove us. The developers have a queue. So do we. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They report every ad we post. We post another one. That is the entire relationship. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> The people who want us banned have never beaten a boss we have not beaten twice. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They call it harassment. We call it trade chat with a personality. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> The complaint thread has four hundred upvotes and eleven of them play on this server. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> You can report an ad. You cannot report a clear time. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> They quote the rules at us. We quote the logs at them. Only one of these matters. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Every complaint about us is written by someone who has never organised anything bigger than a dungeon group. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Half the posts about us are from people who quit this server before we were formed. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> We are recruiting. You are complaining. Only one of us is doing something. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
-	"<Mytikas> Nobody in the game says your guild's name. They say ours. Raids, PVP, Dungeons. Community built at the top. Whisper me for an invite.",
+	"<Mytikas> Looking for a regular raid group? We learn the fights together, share tips and celebrate each new boss down. Whisper me about raid nights and joining Mytikas.",
+	"<Mytikas> New to Forever? Come level with us, ask questions in guild chat and find a few familiar faces for your next dungeon. Whisper me for an invite!",
+	"<Mytikas> Some of the best nights start with \"Anyone fancy a dungeon?\" If that sounds like your kind of guild chat, whisper me to join us.",
+	"<Mytikas> Back in Azeroth after a break? We'd love to hear what you're working on, whether it's a fresh character or your next raid. Whisper me to say hello.",
+	"<Mytikas> Looking for a guild where you can get to know the people behind the names? Come quest, run dungeons and chat with us. Whisper me for an invite.",
+	"<Mytikas> Do you enjoy a bit of everything? We're bringing together questers, dungeon runners, raiders and PvP fans. Whisper me and tell me what you enjoy!",
+	"<Mytikas> Levelling a healer? Come find some friends to keep alive. We appreciate every last-minute heal and well-timed rez. Whisper me to join!",
+	"<Mytikas> Tanks, if you like leading the way through a dungeon or you're learning the routes, we'd love to meet you. Whisper me for a guild invite.",
+	"<Mytikas> From your first green to the drop you've been chasing for weeks, it's fun having people to share the moment with. Whisper me to join us!",
+	"<Mytikas> Fancy some company for the road to 60? Tell us your level and where you're questing. Whisper me for an invite to Mytikas.",
+	"<Mytikas> If your favourite part of WoW is logging in and seeing friends online, come meet us. We enjoy dungeons, raids and the occasional detour. Whisper me!",
+	"<Mytikas> Running out of bag space halfway through a quest is a fine excuse for a tea break. Come share the journey with us. Whisper me for a guild invite.",
+	"<Mytikas> Love world PvP? Join a guild that shares sightings and teams up when a guildmate needs a hand. Whisper me to get involved.",
+	"<Mytikas> That elite quest in your log might be on someone else's list too. Come find a questing partner in Mytikas. Whisper me for an invite!",
+	"<Mytikas> Know a dungeon like the back of your hand? Come show someone the shortcuts and share a few stories along the way. Whisper me to join.",
+	"<Mytikas> Trying your first dungeon? It's easier to ask questions when you're with friends. Come meet our guild and tell us what you'd like to run.",
+	"<Mytikas> We'd love to meet more people who enjoy crafting. Share your recipes, trade materials and help guildmates finish their next project. Whisper me!",
+	"<Mytikas> Got a favourite fishing spot? Your secret is safe with us. Probably. Come chat while you wait for the next bite. Whisper me for an invite!",
+	"<Mytikas> Playing with a friend? You're welcome to come along together. Whisper me about joining our guild for questing, dungeons and PvP.",
+	"<Mytikas> Prefer to take your time exploring Azeroth? Come swap discoveries, quest tips and the occasional wrong turn with us. Whisper me to join.",
+	"<Mytikas> We like a dungeon run that ends with \"Same group tomorrow?\" If you're looking for regular people to play with, whisper me for an invite.",
+	"<Mytikas> Just reached 60? Congratulations! Come find company for dungeon runs, gear upgrades and your first steps into raiding. Whisper me to say hello.",
+	"<Mytikas> Still deciding which class feels right? Come compare notes with people who enjoy trying out new characters too. Whisper me for a guild invite.",
+	"<Mytikas> If you enjoy helping someone get their first dungeon clear as much as getting your own, we'd love to meet you. Whisper me to join Mytikas.",
+	"<Mytikas> The best thing about a long flight path is a good guild chat. Come tell us where you're headed. Whisper me for an invite!",
+	"<Mytikas> Looking for people to queue for battlegrounds with? Come meet our PvP players and bring your favourite tactics. Whisper me to join.",
+	"<Mytikas> Enjoy a full quest log and a good wander? We're looking for more adventurers to share the little discoveries as well as the big wins. Whisper me!",
+	"<Mytikas> Blacksmiths, tailors, alchemists and fellow collectors of useful things: come put your professions to work with us. Whisper me for an invite.",
+	"<Mytikas> Got an hour for a few quests or the whole evening for a dungeon? Come see who's up for an adventure. Whisper me about joining.",
+	"<Mytikas> Some nights we chase gear. Other nights we get sidetracked helping a friend. Both are time well spent. Whisper me if you'd like to come along.",
+	"<Mytikas> Learning a new role? Bring your questions and a sense of humour. We'd love to have more people learning together in our guild. Whisper me!",
+	"<Mytikas> If you like planning dungeon runs with familiar faces, come join us. Tell me which dungeon is next on your list!",
+	"<Mytikas> World PvP, guild bounties and a shared hunter board. If you like tracking down a tough opponent with friends, whisper me about joining.",
+	"<Mytikas> There's always room in guild chat for a good story about how you pulled the whole room. Come share yours. Whisper me for an invite!",
+	"<Mytikas> Looking for a guild while you level your first character? We'd be happy to help you find your feet in Forever. Whisper me to say hi.",
+	"<Mytikas> Enjoy making potions, gathering herbs or hunting for rare recipes? Come meet people who appreciate a well-stocked bag. Whisper me to join.",
+	"<Mytikas> If a friend needs help across the map, sometimes the best part of the evening is getting there. Come join our adventures. Whisper me!",
+	"<Mytikas> Looking for a home for your main or your next alt? Come meet our mix of levellers, crafters and dungeon regulars. Whisper me for an invite.",
+	"<Mytikas> Your next upgrade might be one dungeon away. Bring your wish list and come find some company for the run. Whisper me to join us!",
+	"<Mytikas> We love seeing a new name in guild chat turn into a familiar face on the next adventure. Whisper me if you'd like to join Mytikas.",
+	"<Mytikas> Like organising groups? Come put together a dungeon night, a questing party or a trip into world PvP with us. Whisper me for an invite.",
+	"<Mytikas> Whether you play for the boss fights, the exploration or the company, we'd love to hear what brings you back to Azeroth. Whisper me!",
+	"<Mytikas> If you enjoy a little friendly competition, come see how our monthly bounty board works. Whisper me about joining the guild.",
+	"<Mytikas> Do you always stop to pick herbs on the way to a dungeon? We understand. Especially if you bring potions. Whisper me to join us!",
+	"<Mytikas> Looking for a few friendly voices in guild chat while you work through your quests? Come say hello. Whisper me for a Mytikas invite.",
+	"<Mytikas> Exploring Forever for the first time or returning to an old favourite? Share what you've found and meet some fellow adventurers. Whisper me!",
+	"<Mytikas> Love the moment a tricky fight finally clicks for the whole group? So do we. Come learn, practise and celebrate with us. Whisper me to join.",
+	"<Mytikas> Anyone else have a quest that's been sitting in the log for weeks? Let's see if we can finish a few together. Whisper me for a guild invite.",
+	"<Mytikas> Bring your trusty pet, your favourite mount or just a pair of well-worn boots. There's plenty of Azeroth to explore together. Whisper me!",
+	"<Mytikas> Our guild has tools for finding crafters, planning events and sharing PvP sightings. Come meet the people who make them useful. Whisper me to join.",
+	"<Mytikas> If you like being the person who answers \"I can help!\" in guild chat, we'd be glad to have you along. Whisper me for an invite.",
+	"<Mytikas> After a long day, a few easy quests and a chat with friends can be just the thing. Come spend an evening with us. Whisper me to join.",
+	"<Mytikas> Working on your dungeon gear? Tell us what you're after and see who else wants to come along. Whisper me about joining Mytikas.",
+	"<Mytikas> Have a favourite class trick that every new player should know? Come share it with a guild that enjoys learning together. Whisper me!",
+	"<Mytikas> Looking for people to adventure with beyond a single run? Come join us for dungeons, questing and whatever tomorrow brings. Whisper me.",
+	"<Mytikas> A good group makes even the longest corpse run a story worth telling. Come make a few memories with us. Whisper me for an invite!",
+	"<Mytikas> Enjoy keeping an eye out for guildmates in contested zones? Our shared PvP reports help us find each other when it counts. Whisper me to join.",
+	"<Mytikas> Fancy exploring a dungeon you've never seen before? Bring your curiosity and let's work it out together. Whisper me for a guild invite.",
+	"<Mytikas> We're looking for more people who enjoy the social side of Forever. Come trade tips, share a laugh and find your next group. Whisper me!",
+	"<Mytikas> Playing at your own pace? Come join a guild where you can enjoy the journey, from early quests to endgame adventures. Whisper me to say hello.",
+	"<Mytikas> What's on your list tonight: a dungeon, a few levels or a little PvP? Come see who's keen to join you. Whisper me for an invite!",
+	"<Mytikas> You've seen the name, now come meet the guild. Ask me about Mytikas, tell me what you enjoy playing or whisper for an invite. See you in Azeroth!",
 }
 
 local RAID_AD_INDEX = 1   -- ad 1 is the sincere raid recruitment ad the user picked
@@ -205,7 +205,7 @@ Recruit.SetRaidAd = SetRaidAd
 Recruit.RaidAdOn = RaidAdOn
 
 local function Say(msg)
-	OM.Say(msg)
+	MtkAddon.Say(msg)
 end
 
 -- pool = shipped ads + anything the user added. The page, the picker and the
@@ -304,7 +304,7 @@ local blockSaid = {}
 local uiPage = 1  -- the ad shown in the box; the keybind posts this one, like the Post button
 
 local function PostAll(forceIndex, quiet)
-	if not OM.HasGuildAccess() then return false end
+	if not MtkAddon.HasGuildAccess() then return false end
 	local idx, msg = Pick(forceIndex)
 	if not msg then
 		Say("the ad pool is empty")
@@ -348,7 +348,7 @@ local function PostAll(forceIndex, quiet)
 end
 Recruit.PostAll = PostAll
 Recruit.PostRandomAd = function() PostAll() end
-OM.PostRandomAd = Recruit.PostRandomAd  -- the minimap button's right-click looks for it here
+MtkAddon.PostRandomAd = Recruit.PostRandomAd  -- the minimap button's right-click looks for it here
 
 -- ===========================================================================
 -- Guild invite, ported from 1.2.0. Since 1.60.1 no addon may invite, so the
@@ -448,7 +448,7 @@ do
 	end
 
 	local function CanInvite()
-		if not OM.HasGuildAccess() then return false end
+		if not MtkAddon.HasGuildAccess() then return false end
 		if type(CanGuildInvite) == "function" then
 			local ok, yes = pcall(CanGuildInvite)
 			if ok then return yes and true or false end
@@ -474,23 +474,23 @@ do
 	end
 
 	local function BuildInviteBox()
-		local f = OM.Window("MytikasInvite", 340, 340, "DIALOG")
-		local ink, sub = OM.INK, OM.SUB
+		local f = MtkAddon.Window("MytikasInvite", 340, 340, "DIALOG")
+		local ink, sub = MtkAddon.INK, MtkAddon.SUB
 
-		local title = OM.Label(f, 16, "Guild invite", ink[1], ink[2], ink[3], "LEFT", nil, true)
+		local title = MtkAddon.Label(f, 16, "Guild invite", ink[1], ink[2], ink[3], "LEFT", nil, true)
 		title:SetPoint("TOPLEFT", f, "TOPLEFT", 24, -24)
 
-		boxWho = OM.Label(f, 10, "to your guild", sub[1], sub[2], sub[3])
+		boxWho = MtkAddon.Label(f, 10, "to your guild", sub[1], sub[2], sub[3])
 		boxWho:SetPoint("TOPLEFT", f, "TOPLEFT", 24, -48)
 
-		local body = OM.Label(f, 11,
+		local body = MtkAddon.Label(f, 11,
 			"This client does not let an addon invite. The command is below, already selected - copy it and press it yourself.",
 			ink[1], ink[2], ink[3], "LEFT", nil, false)
 		body:SetPoint("TOPLEFT", f, "TOPLEFT", 24, -68)
 		body:SetWidth(292)
 		body:SetWordWrap(true)
 
-		local slot = OM.Card(f, 24, -128, -24, -162)
+		local slot = MtkAddon.Card(f, 24, -128, -24, -162)
 		boxEdit = CreateFrame("EditBox", nil, slot)
 		boxEdit:SetPoint("TOPLEFT", slot, "TOPLEFT", 10, -7)
 		boxEdit:SetPoint("BOTTOMRIGHT", slot, "BOTTOMRIGHT", -10, 7)
@@ -517,18 +517,18 @@ do
 			end
 		end)
 
-		local note = OM.Label(f, 10,
+		local note = MtkAddon.Label(f, 10,
 			"Enter closes this and opens your chat box, empty. Paste and press Enter yourself.",
 			sub[1], sub[2], sub[3])
 		note:SetPoint("TOPLEFT", f, "TOPLEFT", 24, -178)
 		note:SetWidth(292)
 		note:SetWordWrap(true)
 
-		local hint = OM.Label(f, 9, "the client also throttles guild invites to 10 a minute",
-			OM.SOFT[1], OM.SOFT[2], OM.SOFT[3])
+		local hint = MtkAddon.Label(f, 9, "the client also throttles guild invites to 10 a minute",
+			MtkAddon.SOFT[1], MtkAddon.SOFT[2], MtkAddon.SOFT[3])
 		hint:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 24, 74)
 
-		local again = OM.Button(f, "Select the command", 150, 26, "ghost")
+		local again = MtkAddon.Button(f, "Select the command", 150, 26, "ghost")
 		again:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 24, 28)
 		again:SetScript("OnClick", function()
 			if not boxEdit then return end
@@ -536,7 +536,7 @@ do
 			pcall(boxEdit.SetFocus, boxEdit)
 		end)
 
-		local close = OM.Button(f, "Close", 100, 26, "primary")
+		local close = MtkAddon.Button(f, "Close", 100, 26, "primary")
 		close:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -24, 28)
 		close:SetScript("OnClick", function() f:Hide() end)
 
@@ -554,8 +554,8 @@ do
 	-- a Dickheads-book lookup for the invite warning (nil when the book
 	-- module is absent or the name is not in it)
 	local function DickheadRecord(name)
-		if type(OM.BigBook) ~= "table" or type(OM.BigBook.Find) ~= "function" then return nil end
-		local ok, rec = pcall(OM.BigBook.Find, name)
+		if type(MtkAddon.BigBook) ~= "table" or type(MtkAddon.BigBook.Find) ~= "function" then return nil end
+		local ok, rec = pcall(MtkAddon.BigBook.Find, name)
 		if ok and type(rec) == "table" then return rec end
 		return nil
 	end
@@ -614,9 +614,9 @@ do
 			end
 			local lvl = tonumber(rec.level) or 1
 			local lvlName = ""
-			if type(OM.BigBook) == "table" and type(OM.BigBook.Levels) == "table"
-				and type(OM.BigBook.Levels[lvl]) == "table" then
-				lvlName = tostring(OM.BigBook.Levels[lvl].name or "")
+			if type(MtkAddon.BigBook) == "table" and type(MtkAddon.BigBook.Levels) == "table"
+				and type(MtkAddon.BigBook.Levels[lvl]) == "table" then
+				lvlName = tostring(MtkAddon.BigBook.Levels[lvl].name or "")
 			end
 			local full = tostring(rec.name or name)
 			if type(rec.surname) == "string" and rec.surname ~= "" then
@@ -721,7 +721,7 @@ do
 		return true
 	end
 
-	OM.Invite = { Name = InviteName, Hook = HookGuildMenus, CanInvite = CanInvite,
+	MtkAddon.Invite = { Name = InviteName, Hook = HookGuildMenus, CanInvite = CanInvite,
 		Guild = OwnGuild, ClearCache = ClearCache }
 end
 
@@ -731,11 +731,11 @@ end
 SLASH_MYTIKASOM1 = "/om"
 SLASH_MYTIKASOM2 = "/mytikas"
 SlashCmdList["MYTIKASOM"] = function(msg2)
-	if not OM.HasGuildAccess() then return false end
+	if not MtkAddon.HasGuildAccess() then return false end
 	local cmd, rest = tostring(msg2 or ""):match("^%s*(%S*)%s*(.-)%s*$")
-	if cmd:lower() == "raid" then return OM.Show("raid") end
+	if cmd:lower() == "raid" then return MtkAddon.Show("raid") end
 	if cmd == "invite" or cmd == "ginvite" then
-		local inv = OM.Invite
+		local inv = MtkAddon.Invite
 		if not inv then return end
 		if rest ~= "" then
 			inv.Name(rest)
@@ -751,14 +751,14 @@ SlashCmdList["MYTIKASOM"] = function(msg2)
 		Say("  /om invite <name> shows the command for that name now")
 		return
 	end
-	OM.Show("recruit")
+	MtkAddon.Show("recruit")
 	if cmd == "post" then PostAll() end
 end
 
 -- The keybind globals Bindings.xml calls. The names are the ones 1.x used, so a
 -- player's existing keybinds keep working after the update.
 function MytikasRecruit_Post() PostAll(uiPage) end
-function MytikasRecruit_UI() OM.Show("recruit") end
+function MytikasRecruit_UI() MtkAddon.Show("recruit") end
 
 -- the echo + the block report
 local frame = CreateFrame("Frame")
@@ -780,15 +780,15 @@ frame:SetScript("OnEvent", function(self, event, msg1, _, _, _, _, _, _, _, _, _
 	if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
 		-- the guild name / invite right changed: drop the menu-hook caches so
 		-- the next right-click never shows a stale "Invite to <old guild>"
-		if OM.Invite and OM.Invite.ClearCache then pcall(OM.Invite.ClearCache) end
+		if MtkAddon.Invite and MtkAddon.Invite.ClearCache then pcall(MtkAddon.Invite.ClearCache) end
 		return
 	end
 	if event == "INPUT_DEVICE_INTERFACE_TRANSITION" then
-		if OM.Invite then pcall(OM.Invite.Hook, true) end
+		if MtkAddon.Invite then pcall(MtkAddon.Invite.Hook, true) end
 		return
 	end
 	if event == "PLAYER_LOGIN" then
-		if OM.Invite then pcall(OM.Invite.Hook, true) end
+		if MtkAddon.Invite then pcall(MtkAddon.Invite.Hook, true) end
 		return
 	end
 	if (event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN") and type(msg1) == "string" then
@@ -825,67 +825,67 @@ local function RefreshPage()
 	end
 end
 
-OM.RegisterPage("recruit", function(p)
-	local ink, sub, soft = OM.INK, OM.SUB, OM.SOFT
+MtkAddon.RegisterPage("recruit", function(p)
+	local ink, sub, soft = MtkAddon.INK, MtkAddon.SUB, MtkAddon.SOFT
 
-	local title = OM.Label(p, 18, "Today's ad", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	local title = MtkAddon.Label(p, 18, "Today's ad", ink[1], ink[2], ink[3], "LEFT", nil, true)
 	title:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -16)
-	ui.counter = OM.Label(p, 10, "", sub[1], sub[2], sub[3])
+	ui.counter = MtkAddon.Label(p, 10, "", sub[1], sub[2], sub[3])
 	ui.counter:SetPoint("TOPRIGHT", p, "TOPRIGHT", -560, -20)
 
 	-- the ad card: click it to see the next ad
-	local card = OM.CardButton(p, 16, -54, -560, -204)
+	local card = MtkAddon.CardButton(p, 16, -54, -560, -204)
 	local strip = card:CreateTexture(nil, "OVERLAY", nil, 2)
 	strip:SetColorTexture(ink[1], ink[2], ink[3])
 	strip:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
 	strip:SetPoint("BOTTOMRIGHT", card, "BOTTOMLEFT", 4, 0)
-	ui.adText = OM.Label(card, 13, "", ink[1], ink[2], ink[3])
+	ui.adText = MtkAddon.Label(card, 13, "", ink[1], ink[2], ink[3])
 	ui.adText:SetPoint("TOPLEFT", card, "TOPLEFT", 20, -16)
 	ui.adText:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -16, -22)
 	ui.adText:SetJustifyH("LEFT")
 	ui.adText:SetJustifyV("TOP")
 	ui.adText:SetWordWrap(true)
-	ui.status = OM.Label(card, 9, "", soft[1], soft[2], soft[3])
+	ui.status = MtkAddon.Label(card, 9, "", soft[1], soft[2], soft[3])
 	ui.status:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 20, 8)
 	card:SetScript("OnClick", function()
 		local pool = Pool()
 		if #pool > 1 then uiPage = uiPage % #pool + 1 end
 		RefreshPage()
 	end)
-	OM.Tip(card, "The ad that will post", "Click to look at the next ad. Post this ad sends exactly what you see here.")
+	MtkAddon.Tip(card, "The ad that will post", "Click to look at the next ad. Post this ad sends exactly what you see here.")
 
 	-- the channel strip: the two slots, no detection anywhere
-	local chan = OM.Card(p, 16, -220, -560, -264)
-	local c1 = OM.Label(chan, 13, "1  General", ink[1], ink[2], ink[3])
+	local chan = MtkAddon.Card(p, 16, -220, -560, -264)
+	local c1 = MtkAddon.Label(chan, 13, "1  General", ink[1], ink[2], ink[3])
 	c1:SetPoint("TOPLEFT", chan, "TOPLEFT", 16, -13)
-	local plus = OM.Label(chan, 13, "+", sub[1], sub[2], sub[3])
+	local plus = MtkAddon.Label(chan, 13, "+", sub[1], sub[2], sub[3])
 	plus:SetPoint("TOPLEFT", chan, "TOPLEFT", 130, -13)
-	local c2 = OM.Label(chan, 13, "2  Trade", ink[1], ink[2], ink[3])
+	local c2 = MtkAddon.Label(chan, 13, "2  Trade", ink[1], ink[2], ink[3])
 	c2:SetPoint("TOPLEFT", chan, "TOPLEFT", 160, -13)
-	local both = OM.Label(chan, 9, "one click posts both", soft[1], soft[2], soft[3])
+	local both = MtkAddon.Label(chan, 9, "one click posts both", soft[1], soft[2], soft[3])
 	both:SetPoint("TOPRIGHT", chan, "TOPRIGHT", -16, -15)
 
 	-- the serious raid ad, on its own toggle
-	ui.raid = OM.Button(p, "Raid ad: ON", 110, 30, "ghost")
+	ui.raid = MtkAddon.Button(p, "Raid ad: ON", 110, 30, "ghost")
 	ui.raid:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -280)
 	ui.raid:SetScript("OnClick", function()
 		SetRaidAd(not RaidAdOn())
 		RefreshPage()
-		OM.Say("the sincere raid ad is " .. (RaidAdOn() and "ON" or "OFF"))
+		MtkAddon.Say("the sincere raid ad is " .. (RaidAdOn() and "ON" or "OFF"))
 	end)
-	OM.Tip(ui.raid, "Raid ad on/off",
+	MtkAddon.Tip(ui.raid, "Raid ad on/off",
 		"The sincere raid recruitment ad ships as ad 1. This toggle only takes that one ad out of the pool.",
 		"Nothing else changes: your own ads and the other 60 stay.")
-	local rnote = OM.Label(p, 10, "serious raid ad on its own toggle", sub[1], sub[2], sub[3])
+	local rnote = MtkAddon.Label(p, 10, "serious raid ad on its own toggle", sub[1], sub[2], sub[3])
 	rnote:SetPoint("TOPLEFT", p, "TOPLEFT", 136, -288)
 
 	-- your own ad
-	local ytitle = OM.Label(p, 18, "Your own ad", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	local ytitle = MtkAddon.Label(p, 18, "Your own ad", ink[1], ink[2], ink[3], "LEFT", nil, true)
 	ytitle:SetPoint("TOPLEFT", p, "TOPLEFT", 560, -16)
-	local ynote = OM.Label(p, 9, "saved with the character", soft[1], soft[2], soft[3])
+	local ynote = MtkAddon.Label(p, 9, "saved with the character", soft[1], soft[2], soft[3])
 	ynote:SetPoint("TOPRIGHT", p, "TOPRIGHT", -16, -20)
 
-	local box = OM.Card(p, 560, -54, -16, -102)
+	local box = MtkAddon.Card(p, 560, -54, -16, -102)
 	local bstrip = box:CreateTexture(nil, "OVERLAY", nil, 2)
 	bstrip:SetColorTexture(ink[1], ink[2], ink[3])
 	bstrip:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
@@ -901,7 +901,7 @@ OM.RegisterPage("recruit", function(p)
 	eb:SetJustifyH("LEFT")
 	eb:SetAutoFocus(false)
 	eb:EnableMouse(true)
-	local hint = OM.Label(box, 12, "type your own ad here, then Enter", soft[1], soft[2], soft[3])
+	local hint = MtkAddon.Label(box, 12, "type your own ad here, then Enter", soft[1], soft[2], soft[3])
 	hint:SetPoint("TOPLEFT", box, "TOPLEFT", 20, -16)
 	hint:SetAlpha(0.9)
 	local function Hint()
@@ -936,12 +936,12 @@ OM.RegisterPage("recruit", function(p)
 	end)
 	Hint()
 
-	local addBtn = OM.Button(p, "Add ad", 110, 34, "primary")
+	local addBtn = MtkAddon.Button(p, "Add ad", 110, 34, "primary")
 	addBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 560, -118)
 	addBtn:SetScript("OnClick", SaveTyped)
-	OM.Tip(addBtn, "Add ad", "Saves the text you typed into the ad list. It does not post anything.")
+	MtkAddon.Tip(addBtn, "Add ad", "Saves the text you typed into the ad list. It does not post anything.")
 
-	local delBtn = OM.Button(p, "Del", 64, 34, "ghost")
+	local delBtn = MtkAddon.Button(p, "Del", 64, 34, "ghost")
 	delBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 678, -118)
 	delBtn:SetScript("OnClick", function()
 		local ok, why = DelAd(uiPage)
@@ -953,24 +953,24 @@ OM.RegisterPage("recruit", function(p)
 		if uiPage > #Pool() then uiPage = #Pool() end
 		RefreshPage()
 	end)
-	OM.Tip(delBtn, "Del", "Deletes the ad shown on the left if it is yours. The built-in ads cannot be deleted.",
+	MtkAddon.Tip(delBtn, "Del", "Deletes the ad shown on the left if it is yours. The built-in ads cannot be deleted.",
 		"Click the ad card until the ad you want to remove is showing.")
 
 	-- the post buttons
-	local postBtn = OM.Button(p, "Post this ad", 248, 42, "primary")
+	local postBtn = MtkAddon.Button(p, "Post this ad", 248, 42, "primary")
 	postBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -332)
 	postBtn:SetScript("OnClick", function() PostAll(uiPage) end)
-	OM.Tip(postBtn, "Post this ad", "Sends the ad shown above once to /1 General and /2 Trade. Nothing posts by itself.")
+	MtkAddon.Tip(postBtn, "Post this ad", "Sends the ad shown above once to /1 General and /2 Trade. Nothing posts by itself.")
 
-	local randBtn = OM.Button(p, "Post a random ad", 248, 42, "ghost")
+	local randBtn = MtkAddon.Button(p, "Post a random ad", 248, 42, "ghost")
 	randBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 280, -332)   -- 248 + 16 gap: row spans 16..528 flush with the cards
 	randBtn:SetScript("OnClick", function() PostAll() end)
-	OM.Tip(randBtn, "Post a random ad", "Picks a different ad from the pool and posts it the same way.")
+	MtkAddon.Tip(randBtn, "Post a random ad", "Picks a different ad from the pool and posts it the same way.")
 
-	local note = OM.Label(p, 9, "no auto-post - the click above is the post", soft[1], soft[2], soft[3])
+	local note = MtkAddon.Label(p, 9, "no auto-post - the click above is the post", soft[1], soft[2], soft[3])
 	note:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -388)
 
-	local footer = OM.Label(p, 9, "Mytikas", soft[1], soft[2], soft[3])
+	local footer = MtkAddon.Label(p, 9, "Mytikas", soft[1], soft[2], soft[3])
 	footer:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -16, 22)
 
 	RefreshPage()

@@ -24,11 +24,11 @@
 --
 -- Commands: /mytikas dragons on|off   (or /omg dragons)
 -- ===========================================================================
-local OM = _G.Mytikas
-if type(OM) ~= "table" then return end
+local MtkAddon = _G.Mytikas
+if type(MtkAddon) ~= "table" then return end
 
 local RD = {}
-OM.RankDragons = RD
+MtkAddon.RankDragons = RD
 
 local MEDIA_SILVER = "Interface\\AddOns\\Mytikas\\Media\\rank-dragon-silver"
 local MEDIA_GOLD = "Interface\\AddOns\\Mytikas\\Media\\rank-dragon-gold"
@@ -1329,17 +1329,17 @@ end
 
 function RD.Report()
 	pcall(RD.RefreshRoster)
-	OM.Say("rank dragons " .. (RD.Enabled() and "ON" or "OFF") ..
+	MtkAddon.Say("rank dragons " .. (RD.Enabled() and "ON" or "OFF") ..
 		" - gold Eru Iluvatar, silver Valar, bronze Maiar, red Eonwe")
-	OM.Say("  round the portrait on target, focus, your own frame and the party,")
-	OM.Say("  before the name on nameplates and before the speaker in guild chat")
-	OM.Say("  and a wreath round your pet's portrait (hunters and warlocks)")
+	MtkAddon.Say("  round the portrait on target, focus, your own frame and the party,")
+	MtkAddon.Say("  before the name on nameplates and before the speaker in guild chat")
+	MtkAddon.Say("  and a wreath round your pet's portrait (hunters and warlocks)")
 	-- what a bug report needs: is the chat hook there, and does the roster
 	-- hold our guild yet
 	local CFU = rawget(_G, "ChatFrameUtil")
 	local api = type(CFU) == "table" and (type(CFU.AddSenderNameFilter) == "function" or type(CFU.AddMessageEventFilter) == "function")
 	local chat = api and ((chatHooked or elvuiChatHooked) and "hooked" or "not hooked yet") or "no name filter on this client"
-	OM.Say("  chat marks " .. chat .. " - guild roster knows " .. RD.RosterCount() .. " member(s)")
+	MtkAddon.Say("  chat marks " .. chat .. " - guild roster knows " .. RD.RosterCount() .. " member(s)")
 	local _, elvN = RD.ElvFrames()
 	-- what every dressed ElvUI rig is doing right now: its unit, shown or
 	-- hidden (and in which tier), the tier the cache holds, and the
@@ -1366,9 +1366,9 @@ function RD.Report()
 			.. " holder=" .. hl .. " frame=" .. fl
 	end
 	table.sort(elvRows)
-	OM.Say("  ElvUI frames found: " .. tostring(elvN) .. " - box dragons dressed: " .. tostring(#elvRows))
+	MtkAddon.Say("  ElvUI frames found: " .. tostring(elvN) .. " - box dragons dressed: " .. tostring(#elvRows))
 	for i = 1, #elvRows do
-		OM.Say("    ElvUI " .. elvRows[i])
+		MtkAddon.Say("    ElvUI " .. elvRows[i])
 	end
 	local seen, rlist = {}, {}
 	for _, row in pairs(roster) do
@@ -1379,7 +1379,7 @@ function RD.Report()
 		end
 	end
 	table.sort(rlist)
-	OM.Say("  ranks in roster: " .. (rlist[1] and table.concat(rlist, ", ") or "none"))
+	MtkAddon.Say("  ranks in roster: " .. (rlist[1] and table.concat(rlist, ", ") or "none"))
 	local function safeStr2(v)
 		local okS, s = pcall(tostring, v)
 		return okS and s or "?"
@@ -1412,7 +1412,7 @@ function RD.Report()
 			local okF, fv = pcall(RD.TierFromFirstName, nm)
 			if okF then firstTier = safeStr2(fv) end
 			local rigThere = tostring(rigs[u] ~= nil)
-			OM.Say("  " .. u .. ": exists=" .. here .. " name=" .. nm
+			MtkAddon.Say("  " .. u .. ": exists=" .. here .. " name=" .. nm
 				.. " guildInfo=" .. g1 .. "/" .. g2 .. "/" .. g3
 				.. " ourGuild=" .. ourG .. " tier=" .. tier .. " firstTier=" .. firstTier .. " rig=" .. rigThere)
 		end
@@ -1439,12 +1439,12 @@ function RD.Report()
 		local okB, vB = pcall(UnitClassBase, "player")
 		if okB then clsBase = safeStr(vB) end
 	end
-	OM.Say("  pet border: key=" .. tostring(petKey)
+	MtkAddon.Say("  pet border: key=" .. tostring(petKey)
 		.. " petEx=" .. petEx .. " class=" .. clsName .. "/" .. clsFile .. "/" .. clsBase
 		.. " petTex=" .. tostring(type(RD.petTex) == "table")
 		.. " targetTex=" .. tostring(type(RD.petTargetTex) == "table")
 		.. " PetFrame=" .. tostring(rawget(_G, "PetFrame") ~= nil))
-	OM.Say("  /mytikas dragons on|off")
+	MtkAddon.Say("  /mytikas dragons on|off")
 end
 
 function RD.Command(msg)

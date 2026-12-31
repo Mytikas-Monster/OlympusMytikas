@@ -11,9 +11,9 @@
 -- Works locally with nobody else running it.
 -- ===========================================================================
 
-local ADDON, OM = ...
+local ADDON, MtkAddon = ...
 
-if type(OM) == "table" then
+if type(MtkAddon) == "table" then
 
 local PREFIX = "BOG1"
 local MSG_MAX = 250
@@ -28,7 +28,7 @@ local LEVELS = {
 
 -- ------------------------------------------------------------------ helpers
 local function Say(msg)
-	if type(OM.Say) == "function" then pcall(OM.Say, msg) end
+	if type(MtkAddon.Say) == "function" then pcall(MtkAddon.Say, msg) end
 end
 
 local function Trim(s)
@@ -150,7 +150,7 @@ local function SendFn()
 end
 
 local function CanSend()
-	if not OM.HasGuildAccess() then return false end
+	if not MtkAddon.HasGuildAccess() then return false end
 	if not KosOn() then return false end
 	if not SendFn() then return false end
 	if type(IsInGuild) == "function" then
@@ -163,7 +163,7 @@ end
 -- One coalesced refresh per sync burst, including note-only changes.
 local state, pending = {}, false
 local function View()
-	return OM.UI and OM.UI.TabView and OM.UI.TabView("blacklist")
+	return MtkAddon.UI and MtkAddon.UI.TabView and MtkAddon.UI.TabView("blacklist")
 end
 
 local function Refresh()
@@ -173,7 +173,7 @@ local function Refresh()
 end
 
 local function Changed()
-	if OM.GameBlacklist and OM.GameBlacklist.QueuePartyCheck then OM.GameBlacklist.QueuePartyCheck() end
+	if MtkAddon.GameBlacklist and MtkAddon.GameBlacklist.QueuePartyCheck then MtkAddon.GameBlacklist.QueuePartyCheck() end
 	if pending or not View() then return end
 	pending = true
 	if C_Timer and C_Timer.After then C_Timer.After(0.1, Refresh) else Refresh() end
@@ -303,7 +303,7 @@ end
 
 local needsRepair = true
 local function DB()
-	if not OM.HasGuildAccess() then return { records = {}, removed = {} } end
+	if not MtkAddon.HasGuildAccess() then return { records = {}, removed = {} } end
 	if type(_G.BigBookDB) ~= "table" then _G.BigBookDB = {} end
 	local db = _G.BigBookDB
 	if type(db.records) ~= "table" then
@@ -320,7 +320,7 @@ local function DB()
 end
 
 local function ApplyRecord(rec)
-	if not OM.HasGuildAccess() then return false end
+	if not MtkAddon.HasGuildAccess() then return false end
 	rec = CleanRecord(rec)
 	if not rec then return false end
 	local db = DB()
@@ -337,7 +337,7 @@ local function ApplyRecord(rec)
 end
 
 local function ApplyForgive(name, ts)
-	if not OM.HasGuildAccess() then return false end
+	if not MtkAddon.HasGuildAccess() then return false end
 	local k = Key(name)
 	ts = CleanTS(ts)
 	if k == "" or ts == "" then return false end
@@ -354,7 +354,7 @@ local function ApplyForgive(name, ts)
 end
 
 local function AddNote(name, text, ts, by)
-	if not OM.HasGuildAccess() then return false end
+	if not MtkAddon.HasGuildAccess() then return false end
 	local db = DB()
 	local rec = db.records[Key(name)]
 	text = CleanField(text, 160)
@@ -373,7 +373,7 @@ local function AddNote(name, text, ts, by)
 end
 
 local function SortedRecords()
-	if not OM.HasGuildAccess() then return {} end
+	if not MtkAddon.HasGuildAccess() then return {} end
 	if sortedCache and not needsRepair then return sortedCache end
 	local out = {}
 	for _, r in pairs(DB().records) do out[#out + 1] = r end
@@ -460,7 +460,7 @@ local function Broadcast(msg)
 end
 
 local function EnqueueSync()
-	if not OM.HasGuildAccess() then return end
+	if not MtkAddon.HasGuildAccess() then return end
 	-- Local edits have their own broadcasts. Do not append another full
 	-- snapshot or advance the pump while this one is still draining.
 	if pumping and qHead < syncTail then return end
@@ -480,7 +480,7 @@ local function EnqueueSync()
 end
 
 local function Receive(msg, sender)
-	if not OM.HasGuildAccess() then return end
+	if not MtkAddon.HasGuildAccess() then return end
 	local f = SplitTabs(msg)
 	local kind = f[1]
 	if kind == "A" then
@@ -498,7 +498,7 @@ local function Receive(msg, sender)
 end
 
 local function Upsert(fields)
-	if not OM.HasGuildAccess() then return false end
+	if not MtkAddon.HasGuildAccess() then return false end
 	local rec = CleanRecord({
 		name = fields.name, surname = fields.surname, level = fields.level,
 		class = fields.class, where = fields.where,
@@ -522,7 +522,7 @@ local function Upsert(fields)
 end
 
 local function Forgive(name)
-	if not OM.HasGuildAccess() then return false end
+	if not MtkAddon.HasGuildAccess() then return false end
 	local rec = FindRecord(name)
 	if not rec then return false end
 	local ts = EditTS(rec.name, rec.ts)
@@ -596,8 +596,8 @@ local function SaveReport(fields, editing)
 end
 
 function MytikasBigBook_UI()
-	if not OM.HasGuildAccess() then return end
-	if OM.UI and OM.UI.OpenGuildTab then OM.UI.OpenGuildTab("blacklist") end
+	if not MtkAddon.HasGuildAccess() then return end
+	if MtkAddon.UI and MtkAddon.UI.OpenGuildTab then MtkAddon.UI.OpenGuildTab("blacklist") end
 	return View()
 end
 
@@ -636,7 +636,7 @@ local function PrintList()
 end
 
 local function Command(msg)
-	if not OM.HasGuildAccess() then return end
+	if not MtkAddon.HasGuildAccess() then return end
 	local cmd, rest = tostring(msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
 	cmd = (cmd or ""):lower()
 	rest = rest or ""
@@ -838,7 +838,7 @@ local function MenuPortrait(ctx, name, unit)
 end
 
 local function MenuBuild(root, ctx)
-	if not OM.HasGuildAccess() then return end
+	if not MtkAddon.HasGuildAccess() then return end
 	if not root or type(root.CreateButton) ~= "function" then return end
 	local name, unit = MenuTargetName(ctx)
 	if not name then return end
@@ -897,7 +897,7 @@ evf:SetScript("OnEvent", function(_, event, prefix, msg, channel)
 	end
 end)
 
-OM.BigBook = {
+MtkAddon.BigBook = {
 	DB = DB, Sorted = SortedRecords, Add = Upsert, Forgive = Forgive,
 	Find = FindRecord,
 	ApplyRecord = ApplyRecord, Receive = Receive, Command = Command,

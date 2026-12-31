@@ -11,7 +11,7 @@ local B = ns.Bank
 
 local function BankTint(text, slot)
   if type(text) == "table" and text.SetTextColor then
-    local c = W.OLY.dark[slot]
+    local c = W.MTK.dark[slot]
     if c then text:SetTextColor(c[1], c[2], c[3]) end
   end
 end
@@ -235,7 +235,7 @@ local function Chart(parent)
       line = plot:CreateTexture(nil, "OVERLAY")
       box.Lines[used] = line
     end
-    local ink = W.OLY.dark.heading
+    local ink = W.MTK.dark.heading
     line:SetColorTexture(ink[1], ink[2], ink[3], 1)
     line:ClearAllPoints()
     line:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", x, y)
@@ -282,8 +282,8 @@ local function Chart(parent)
     local available = (self.opts or {}).bars ~= false
     local daily = available and self.daily ~= false
     local compact = self:GetWidth() < 340
-    local ink = W.OLY.dark.muted
-    local dark = W.OLY.dark.heading[1] > 0.5
+    local ink = W.MTK.dark.muted
+    local dark = W.MTK.dark.heading[1] > 0.5
     local incoming = dark and "|cff53dda0" or "|cff087247"
     local outgoing = dark and "|cffff8275" or "|cffb6322c"
     -- On narrow boards combine complete days rather than draw overlapping subpixel bars.
@@ -634,7 +634,7 @@ local function Build(panel)
     -- a click shows the tab's contents on the other page
     row.Click = ns.CreateFrame("Button", nil, row)
     row.Click:SetAllPoints()
-    W.OlyHover(row.Click)
+    W.MtkHover(row.Click)
     row.Click:SetScript("OnClick", function() if row.index then view:ShowContents(row.index) end end)
     W.Tooltip(row.Click, L.BANK_CONTENTS, L.BANK_SHOW_TAB)
   end, function(row, item)
@@ -880,7 +880,7 @@ local function Build(panel)
     row.Gap:SetWordWrap(false)
     -- a click on the name lists only that member (and shows them in the box of one member's movements)
     row.Pick = ns.CreateFrame("Button", nil, row)
-    W.OlyHover(row.Pick)
+    W.MtkHover(row.Pick)
     row.Pick:SetScript("OnClick", function()
       local e = row.entry
       if not (e and e.w) then return end

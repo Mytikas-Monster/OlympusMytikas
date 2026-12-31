@@ -55,17 +55,17 @@ for _, classFile in ipairs(CLASSES) do CLASS_SET[classFile] = true end
 -- -------------------------------------------------------------------------------------------
 
 local function Heading()
-  local p = W.OLY.dark.heading
+  local p = W.MTK.dark.heading
   return p[1], p[2], p[3]
 end
 
 local function Accent()
-  local a = W.OLY.dark.muted
+  local a = W.MTK.dark.muted
   return a[1], a[2], a[3]
 end
 
 local function BarFill()
-  local p = W.OLY.dark.barfill
+  local p = W.MTK.dark.barfill
   return p[1], p[2], p[3]
 end
 
@@ -433,10 +433,10 @@ end
 
 local function Title(parent, text)
   local t = W.Text(parent, "GameFontNormal", text)
-  if W.OLY_BOLD then
+  if W.MTK_BOLD then
     pcall(function()
       local size = select(2, t:GetFont()) or 12
-      t:SetFont(W.OLY_BOLD, size)
+      t:SetFont(W.MTK_BOLD, size)
     end)
   end
   local hr, hg, hb = Heading()
@@ -530,12 +530,12 @@ end
 -- A column chart: n flat columns with their track behind them, the count on top of the fill and
 -- a caption under the column; every column brightens on hover and can carry a tooltip.
 local function VBars(box, n)
-  local trk = W.OLY.dark.track
+  local trk = W.MTK.dark.track
   local cols = {}
   for i = 1, n do
     local col = ns.CreateFrame("Button", nil, box)
     col:EnableMouse(true)
-    W.OlyHover(col)
+    W.MtkHover(col)
     col.Track = col:CreateTexture(nil, "BACKGROUND")
     col.Track:SetColorTexture(trk[1], trk[2], trk[3], 0.55)
     col.Track:SetAllPoints()
@@ -614,7 +614,7 @@ end
 -- SegAlpha), a legend of chips under it, and an invisible hover button over
 -- every segment that names it. The track stays hidden until data fills it.
 local function Stack(box)
-  local hair = W.OLY.dark.hair
+  local hair = W.MTK.dark.hair
   local track = ns.CreateFrame("Frame", nil, box)
   track:Hide()
   local edges = {}
@@ -758,7 +758,7 @@ end
 -- the palette, re-resolved on every refresh
 -- -------------------------------------------------------------------------------------------
 local function Retint(view)
-  local m = W.OLY.dark
+  local m = W.MTK.dark
   local hr, hg, hb = m.heading[1], m.heading[2], m.heading[3] -- headings, counts, big numbers
   local ar, ag, ab = m.muted[1], m.muted[2], m.muted[3]     -- labels, sub-text, legend chips
   local tr, tg, tb = m.track[1], m.track[2], m.track[3]      -- the recessed chart tracks

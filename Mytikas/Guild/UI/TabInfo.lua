@@ -7,7 +7,7 @@ local W = ns.Widgets
 local UI = ns.UI
 
 local function ModeHex(slot)
-  local c = W.OLY.dark[slot]
+  local c = W.MTK.dark[slot]
   return string.format("%02x%02x%02x", math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5),
     math.floor(c[3] * 255 + 0.5))
 end
@@ -16,7 +16,7 @@ end
 -- through their own SetValue, which recolours without firing the selection)
 local function Retint(view)
   if type(view) ~= "table" then return end
-  local m = W.OLY.dark
+  local m = W.MTK.dark
   local hr, hg, hb = m.heading[1], m.heading[2], m.heading[3]
   local mr, mg, mb = m.muted[1], m.muted[2], m.muted[3]
   local sr, sg, sb = m.soft[1], m.soft[2], m.soft[3]
@@ -326,7 +326,7 @@ local function Editor(view, box, kind, label)
     -- Blizzard's edit box wears its template colour (no palette slot matches it): set ours live
     local editBox = container.ScrollFrame and container.ScrollFrame.EditBox
     if editBox and editBox.SetTextColor then
-      local c = W.OLY.dark.heading
+      local c = W.MTK.dark.heading
       pcall(editBox.SetTextColor, editBox, c[1], c[2], c[3])
     end
     self.editing = true
