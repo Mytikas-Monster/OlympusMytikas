@@ -87,7 +87,7 @@ GAMING (Summit Roll)
 --------------------
 - Open J > Gaming or type /mytikas gaming. Access stays guild-locked:
   during the merger, members of Mytikas and Olympus Mytikas can play.
-  Use 3.1.1 for corrected balances. The game protocol is compatible
+  Use 3.1.2 for roster invites. The game protocol is compatible
   with 3.1.0. Versions before 3.1.0 cannot join.
 - Modes: Practice (private, against a bot), Duel (2 players), Table
   (2-40 players) or Teams (4-40, even number, Gold vs Navy sides).
@@ -105,7 +105,9 @@ GAMING (Summit Roll)
   ceiling and the lives per player.
 - Host: choose the mode, rule and settings, set Bet (gold per
   player, 0 = free) and click Open table. The lobby shows the stake
-  and the pot. Invite players by full name or invite your target,
+  and the pot. Right-click an online member's name in the guild
+  list and choose Invite Summit Roll while your lobby has room.
+  You can also invite players by full name or invite your target,
   shuffle seats, or click a guest's seat to move or remove them
   before the match. The host starts it when the seats are ready.
   Invitations appear after login even before you first open Gaming.
@@ -250,7 +252,7 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Mytikas 3.1.1
+- Mytikas 3.1.2
 
 MEMBERS AND MEMBER HISTORY
 Click Note or Officer Note to reverse alphabetical order. Blanks stay last.
