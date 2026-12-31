@@ -87,8 +87,7 @@ GAMING (Summit Roll)
 --------------------
 - Open J > Gaming or type /mytikas gaming. Access stays guild-locked:
   during the merger, members of Mytikas and Olympus Mytikas can play.
-  Use 3.1.2 for roster invites. The game protocol is compatible
-  with 3.1.0. Versions before 3.1.0 cannot join.
+  Everyone needs 3.1.3. Older versions use incompatible gold bets.
 - Modes: Practice (private, against a bot), Duel (2 players), Table
   (2-40 players) or Teams (4-40, even number, Gold vs Navy sides).
   Tables seat up to 40 players; use Next seats to page through them.
@@ -103,21 +102,24 @@ GAMING (Summit Roll)
   2. Sudden Death (Table only): the first player to roll 1 loses and
   all survivors win. The Start and Lives buttons set the starting
   ceiling and the lives per player.
-- Host: choose the mode, rule and settings, set Bet (gold per
+- Host: choose the mode, rule and settings, set Mana Biscuits (MB per
   player, 0 = free) and click Open table. The lobby shows the stake
   and the pot. Right-click an online member's name in the guild
-  list and choose Invite Summit Roll while your lobby has room.
+  list or guild chat and choose Invite Summit Roll while your lobby has room.
   You can also invite players by full name or invite your target,
   shuffle seats, or click a guest's seat to move or remove them
   before the match. The host starts it when the seats are ready.
   Invitations appear after login even before you first open Gaming.
+  Check the host and stake. Join Table accepts that bet; Decline
+  closes the popup. Invitations expire after 60 seconds.
 - Guests: click Find tables, then click the host's row in Guild
   tables. A staked table shows its stake; confirm it before joining.
   Any table can also be watched: spectators see everything but
   cannot roll, bet, or have results recorded for them.
-- Same guild: no group needed. Mixed guilds: join the same party or
+- Open table and Find tables check the other guild with /who. Wait
+  a few seconds. If the client limits results, join the same party or
   raid, stay grouped and use Find tables. Zones and layers can differ.
-- Mixed guilds without a group: both players open Gaming and use /who
+- Manual fallback without a group: both players open Gaming and use /who
   to find each other. Narrow each search to a single result. The host
   opens the table and clicks Check /who first. The guest clicks Find
   via /who, then the host's row. Repeat for each cross-guild guest.
@@ -129,17 +131,18 @@ GAMING (Summit Roll)
   locally and shares them with everyone at the table. Summit Roll uses
   no Blizzard rolls and posts nothing in chat. Play with a host you
   trust.
-- Gold bets are paid by hand: after the match, each loser pays the
-  winner the stake by WoW trade. The addon never moves gold. In a
+- Mana Biscuits are paid by hand: after the match, each loser pays the
+  winner the stake by WoW trade. The addon never moves items. In a
   staked Duel, after round 1 either player may offer Double or
   nothing; both must agree. The same winner twice means the loser
   pays double the stake in total; split wins mean nobody owes.
   Only the second result carries the final balance. In Sudden Death
   the loser divides one stake among survivors. Results shows exact
-  trade amounts; spare copper goes to survivors in seat order.
+  trade amounts; spare biscuits go to survivors in seat order.
 - Records (right panel): Roll log lists the live rolls of the
   current match. Rivals shows standings, your record, streaks, net
-  gold, points and tiebreaks; click a player for the head-to-head.
+  biscuits, points and tiebreaks; click a player for the head-to-head.
+  Earlier gold results stay in gold and are counted separately.
   Results lists finished matches, filterable by mode and rule; click
   a match for its details and a local Mark paid note you set after
   paying by trade. Click Next seats in large match details to cycle
@@ -252,7 +255,7 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Mytikas 3.1.2
+- Mytikas 3.1.3
 
 MEMBERS AND MEMBER HISTORY
 Click Note or Officer Note to reverse alphabetical order. Blanks stay last.

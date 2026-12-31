@@ -3,10 +3,20 @@
 -- sender identifies the actor; a roll request contains no name or result.
 local _, ns = ...
 local S, Names = ns.Summit, ns.Names
+-- A gold client must never interpret an item count as a gold wager.
 local PREFIX = "MtkSummit2"
 local Net = {}
 Net.__index = Net
 local hosted
+
+function S.Notify(message)
+  local show=ns.SayDirect or ns.Print
+  if show then show("Summit Roll: "..message) end
+end
+
+local function displayed(name)
+  return ns.Anon and ns.Anon.Name(name) or name
+end
 
 function S.Allowed()
   return ns.MergerGuildAllowed(ns.AccessGuildName()) and not ns.Stress.on
@@ -59,18 +69,87 @@ function Net:Who()
   for i=1,math.min(n,50) do
     local name,guild=info(i)
     if not ns.IsSecret(name) and type(name)=="table" then
-      guild,name=name.fullGuildName,name.fullName
+      guild,name=name.fullGuildName or name.guildName or name.guild,name.fullName or name.name
     end
     if not ns.IsSecret(name) and type(name)=="string" and name~="" then
       local key=Names.Key(name)
       self.who[key]=nil
       if partner(guild) then
-        self.who[key]={guild=guild,expires=GetTime()+300}
+        self.who[key]={name=Names.Normalize(name),guild=guild,expires=GetTime()+300}
         if n==1 then only=Names.Normalize(name) end
       end
     end
   end
   return only
+end
+
+-- GUILD never reaches the merger partner. A player-initiated Who search
+-- supplies independently verified names for private table queries.
+local function partnerGuild()
+  local guild=ns.AccessGuildName()=="Mytikas" and "Olympus Mytikas" or "Mytikas"
+  if partner(guild) then return guild end
+end
+
+function Net:QueryPartners()
+  if self.room or self.joining or not self:Ready() then return end
+  local batch={}
+  self.discovery=batch
+  local count=0
+  for _,proof in pairs(self.who) do
+    local name=proof.name
+    if name and proof.expires>GetTime() and partner(proof.guild) and count<50 then
+      C_Timer.After(count*0.2,function()
+        if self.discovery==batch and not self.room and not self.joining and self:Ready() and self:Remote(name) then
+          self:Deliver("Q","WHISPER",name)
+        end
+      end)
+      count=count+1
+    end
+  end
+end
+
+function Net:SearchPartner()
+  local guild=partnerGuild()
+  if not guild or not self:Ready() or self.search or GetTime()<(self.searchAfter or 0) then return end
+  local api=C_FriendList or {}
+  local send=api.SendWho or rawget(_G,"SendWho")
+  local route=api.SetWhoToUI or api.SetWhoToUi or rawget(_G,"SetWhoToUI")
+  if not send or not route then return end
+  local token={}
+  self.searchAfter=GetTime()+10
+  local function finish()
+    if self.search~=token then return end
+    self.search=nil
+    pcall(route,false)
+  end
+  token.finish=finish
+  self.search=token
+  if not pcall(route,true) then finish();return end
+  local ok,value=pcall(send,'g-"'..guild..'"')
+  if not ok or value==false then finish();return end
+  C_Timer.After(7,function()
+    if self.search==token then
+      finish()
+      if self:Hosting() or self.finding and not self.room then
+        S.Notify("Other guild lookup timed out. Group up or use /who to find each other.")
+      end
+    end
+  end)
+end
+
+function Net:WhoUpdated()
+  local search=self.search
+  if search then search.finish() end
+  if not S.Allowed() then return end
+  self:Who()
+  if self:Hosting() then
+    for name,when in pairs(self.awaiting) do
+      self.awaiting[name]=nil
+      if GetTime()-when<10 and self:Remote(name) then self:Receive("Q",name) end
+    end
+  elseif self.finding and GetTime()<self.finding and not self.room and not self.joining then
+    self:QueryPartners()
+  end
 end
 
 function Net:Remote(name)
@@ -102,7 +181,7 @@ function Net:Send(text,target)
     if not member(target) then return self:Remote(target) and self:Deliver(text,"WHISPER",target) end
     if self:Deliver(text,"WHISPER",target) then return true end
     -- Never broadcast an invitation or targeted dismissal.
-    if text:match("^[IX] ") then return false end
+    if text:match("^[IXY] ") then return false end
   end
   if not target and self:Hosting() and text:match("^[DBPX] ") then
     local locals,ok={},true
@@ -128,6 +207,8 @@ function Net:Send(text,target)
 end
 
 function Net:Clear(msg)
+  self.finding,self.discovery,self.awaiting=nil,nil,{}
+  if self.search then self.search.finish() end
   if hosted==self then hosted=nil end
   self.room,self.joining,self.parts,self.waiting = nil,nil,nil,nil
   self.paused,self.watching,self.doubleAccepted,self.doubleOffered=nil,nil,nil,nil
@@ -169,6 +250,12 @@ function Net:Find()
   if not self:Send("Q") then self.changed("error","Guild messaging unavailable. Try again.") end
   local count,kind=groupSize()
   if count>0 then self:Deliver("Q",kind=="raid" and "RAID" or "PARTY") end
+  self.finding=GetTime()+20
+  if GetTime()>=(self.nextPartnerQuery or 0) then
+    self.nextPartnerQuery=GetTime()+5
+    self:QueryPartners()
+  end
+  self:SearchPartner()
 end
 
 function Net:FindWho()
@@ -202,17 +289,21 @@ end
 
 -- Bind a menu click to the lobby the player saw, even if another opens later.
 function S.RosterInvite(name)
-  if not hosted or not hosted:Ready() or type(name)~="string" then return end
+  if not hosted or type(name)~="string" then return end
+  if not hosted:Ready() then return nil,"Summit Roll is waiting for guild data or addon messaging." end
   name=Names.Normalize(name)
   local net,room=hosted,hosted.room
-  if name=="" or not hasSeat(net,name) then return end
+  if not room or not net:Hosting() then return end
+  if room.game then return nil,"The match has already started. Open a new table to invite players." end
+  if seat(room,name) then return nil,"That player is already seated." end
+  if #room.names>=limits[room.mode] then return nil,"Your Summit Roll table is full." end
+  if name=="" then return end
   return function()
     local memberNow=ns.Roster.Find(name)
     if net.room~=room or not memberNow or not memberNow.online or not net:Invite(name) then
-      ns.Print("Summit Roll invite not sent. Check the table and player, or retry after 10 seconds.")
+      S.Notify("Invite not sent. Check the table and player, or retry after 10 seconds.")
       return
     end
-    ns.Print("Summit Roll invitation sent to "..ns.Anon.Name(name)..".")
   end
 end
 
@@ -223,9 +314,18 @@ function Net:Invite(name)
   if name=="" or not hasSeat(self,name) or not (member(name) or self:Remote(name)) then return false end
   local key=Names.Key(name)
   if GetTime()<(self.nextInvite[key] or 0) then return false end
-  self.nextInvite[key]=GetTime()+10
   if not self:Advertise(name,true) then return false end
+  self.nextInvite[key]=GetTime()+10
   r.invited[key]=name
+  local token={}
+  r.pendingInvites[key]=token
+  S.Notify("Invitation sent to "..displayed(name)..".")
+  C_Timer.After(8,function()
+    if self.room==r and not r.game and r.pendingInvites[key]==token and not seat(r,name) then
+      r.pendingInvites[key]=nil
+      S.Notify("No delivery confirmation from "..displayed(name)..". Both players need Mytikas 3.1.3.")
+    end
+  end)
   return true
 end
 
@@ -254,9 +354,11 @@ function Net:Host(mode,rule,cap,lives,stake)
   local me=ns.PlayerName()
   local id=("%x%06x"):format(time(),math.random(0,16777215))
   self.room={id=id,host=me,names={me},mode=mode,rule=rule,cap=cap,lives=lives,stake=stake,round=0,rev=0,
-    watchers={},invited={},syncAt={}}
+    watchers={},invited={},pendingInvites={},syncAt={}}
   if not self:Advertise() then return self:Clear("Could not open table. Try again.") end
   hosted=self
+  self.finding=nil
+  self:SearchPartner()
   self.changed("state")
 end
 
@@ -396,6 +498,7 @@ end
 function Net:Sync()
   if not self:Check() or not self.room then return end
   if self:Hosting() then
+    self:SearchPartner()
     if not self.room.game then self:Advertise() end
     self:Publish()
   elseif not self:Send("S "..self.room.id) then self.changed("error","Sync failed. Try again.") end
@@ -490,8 +593,9 @@ function Net:Receive(line,sender)
     if op=="W" then ad.watchOnly=true end
     self.ads[id]=ad
     if op=="I" then
+      if count>=limits[mode] then self.ads[id]=nil;return end
       ad.invited=true
-      self.changed("invite")
+      self.changed("invite",nil,ad)
     else self.changed("list") end
   elseif op=="K" then
     local old=r or self.joining
@@ -518,7 +622,11 @@ function Net:Receive(line,sender)
   elseif r and id==r.id and self:Hosting() then
     local index=seat(r,sender)
     local key=Names.Key(sender)
-    if op=="J" and body==tostring(r.stake) and not r.game and not index and #r.names<limits[r.mode] then
+    if op=="Y" and body=="" and r.pendingInvites[key] and not r.game then
+      r.pendingInvites[key]=nil
+      S.Notify(displayed(sender).." received the invitation.")
+    elseif op=="J" and body==tostring(r.stake) and not r.game and not index and #r.names<limits[r.mode] then
+      r.pendingInvites[key]=nil
       r.names[#r.names+1]=sender
       r.watchers[key]=nil
       self:Publish()
@@ -557,7 +665,7 @@ end
 function S.Network(changed)
   local register=C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix or RegisterAddonMessagePrefix
   local ok,result=pcall(register,PREFIX)
-  local net=setmetatable({ads={},who={},nextAd={},nextInvite={},allowed=S.Allowed(),changed=changed,registered=ok and result~=false},Net)
+  local net=setmetatable({ads={},who={},awaiting={},nextAd={},nextInvite={},allowed=S.Allowed(),changed=changed,registered=ok and result~=false},Net)
   local f=CreateFrame("Frame")
   f:RegisterEvent("CHAT_MSG_ADDON")
   f:RegisterEvent("PLAYER_GUILD_UPDATE")
@@ -566,7 +674,7 @@ function S.Network(changed)
   f:RegisterEvent("WHO_LIST_UPDATE")
   f:SetScript("OnEvent",function(_,event,prefix,line,channel,from)
     if event=="WHO_LIST_UPDATE" then
-      if S.Allowed() then net:Who() end
+      net:WhoUpdated()
       return
     elseif event=="PLAYER_LOGOUT" then
       if net.room or net.joining then net:Leave() end
@@ -584,11 +692,16 @@ function S.Network(changed)
       or type(from)~="string" or not S.Allowed() or not net:Check() then return end
     local sender=Names.Normalize(from)
     if sender=="" or Names.Same(sender,ns.PlayerName()) then return end
+    if channel~="WHISPER" and line:match("^[IY] ") then return end
     if channel=="GUILD" then
       if member(sender) then net:Receive(line,sender) end
     elseif channel=="WHISPER" or (line=="Q" and (channel=="PARTY" or channel=="RAID")) then
       -- Targeted sends whisper even to guildmates; trust the local roster for them.
-      if member(sender) or net:Remote(sender) then net:Receive(line,sender) end
+      if member(sender) or net:Remote(sender) then net:Receive(line,sender)
+      elseif channel=="WHISPER" and line=="Q" and net:Hosting() and net.search then
+        -- Wait for the host's own Who response before revealing a table.
+        net.awaiting[sender]=GetTime()
+      end
     end
   end)
   return net

@@ -25,30 +25,37 @@ local function player(result, name)
   end
 end
 
+local function amountText(result,amount)
+  if result.currency=="biscuits" then return (amount>0 and "+" or "")..amount.." MB" end
+  return S.Money(amount)
+end
+
 local function settlement(result,p)
   if result.rolledOver then return "Rolled over" end
-  local amount=S.NetCopper(result,p)
-  if amount==0 then return "No gold owed" end
-  return S.Money(amount)..(result.paid and "  Paid" or "  Open")
+  local amount=S.Balance(result,p)
+  if amount==0 then return "Nothing owed" end
+  return amountText(result,amount)..(result.paid and "  Paid" or "  Open")
 end
 
 local function record(results, name)
   local wins, losses, streak, latest = 0,0,0,nil
-  local net, points, ties = 0,0,0
+  local net, biscuits, points, ties = 0,0,0,0
   for _,result in ipairs(results) do
     local p = player(result,name)
     if p then
       if wins+losses == 0 then latest = p.won end
       if streak == wins+losses and latest == p.won then streak = streak+1 end
       if p.won then wins = wins+1 else losses = losses+1 end
-      net = net + S.NetCopper(result,p)
+      if result.currency=="biscuits" then biscuits=biscuits+S.Balance(result,p)
+      else net=net+S.NetCopper(result,p) end
       points = points + (p.points or 0)
       ties = ties + (result.tiebreaks or 0)
     end
   end
   local run = streak == 0 and "-" or (streak..(latest and "W" or "L"))
   return wins.." W   "..losses.." L     /     Streak: "..run,
-    S.Money(net).."     /     "..points.." pts     /     "..ties.." tiebreaks"
+    (biscuits>0 and "+" or "")..biscuits.." MB"..(net~=0 and (" / "..S.Money(net)) or "")
+      .." / "..points.." pts / "..ties.." tiebreaks"
 end
 
 local function matches(history, mode, rule, rival, me)
@@ -146,13 +153,13 @@ function S.Records(right, history, shown)
   nextSeats:SetPoint("TOPRIGHT",-14,-46)
   W.Tooltip(nextSeats,"Match seats","Show the next eight seats. After the last page, return to the first.")
   local paid = button("Mark paid",138,function()
-    if detail and S.NetCopper(detail,player(detail,ns.PlayerName()))~=0 then
+    if detail and S.Balance(detail,player(detail,ns.PlayerName()))~=0 then
       detail.paid = not detail.paid
       refresh()
     end
   end)
   paid:SetPoint("BOTTOMRIGHT",14 * -1,16)
-  W.Tooltip(paid,"Local payment note","Toggle after all your payments for this match are settled. This never trades gold or notifies other players.")
+  W.Tooltip(paid,"Local payment note","MB = Mana Biscuits. Toggle after settling by trade. This only changes your records.")
   local balance = label(right,140,"accent","LEFT",true)
   balance:SetPoint("BOTTOMLEFT",14,20)
 
@@ -219,7 +226,7 @@ function S.Records(right, history, shown)
       else
         opponent:SetText(detail.when and date("%d %b %Y  %H:%M",detail.when) or "Match details")
       end
-      title:SetText(detail.mode.."   /   "..S.RuleLabel(detail.mode,detail.rule,detail.lives).."   /   "..(detail.stake or 0).."g each")
+      title:SetText(detail.mode.." / "..S.RuleLabel(detail.mode,detail.rule,detail.lives).." / "..(detail.stake or 0)..(detail.currency=="biscuits" and " MB each" or "g each"))
       summary:SetText("Winner: "..winner(detail))
       totals:SetText((detail.rolls or 0).." rolls   /   "..(detail.tiebreaks or 0).." tiebreaks"
         ..(detail.lives and ("   /   "..detail.lives.." HP") or "")
@@ -227,7 +234,7 @@ function S.Records(right, history, shown)
       if p and (detail.stake or 0)>0 then
         balance:SetText(settlement(detail,p))
         paid:SetText(detail.paid and "Mark unpaid" or "Mark paid")
-        paid:SetShown(S.NetCopper(detail,p)~=0)
+        paid:SetShown(S.Balance(detail,p)~=0)
       end
     else
       local filtered = matches(history,mode,rule,rival,me)
@@ -275,7 +282,7 @@ function S.Records(right, history, shown)
           score = (side and (side.."  ") or "")..(item.won and "W" or "L")
             ..(item.points and ("   "..item.points.." pts") or "")
           if detail.rule=="Sudden Death" and (detail.stake or 0)>0 then
-            score=S.Money(S.NetCopper(detail,item))
+            score=amountText(detail,S.Balance(detail,item))
           end
           ink = item.won and "accent" or "muted"
         elseif ranking then

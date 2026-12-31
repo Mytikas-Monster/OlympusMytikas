@@ -154,6 +154,7 @@ function UI.ChatPane(chatBox, opts)
   messages:SetMaxLines(4000)
   if messages.SetIndentedWordWrap then pcall(messages.SetIndentedWordWrap, messages, true) end
   if messages.SetHyperlinksEnabled then messages:SetHyperlinksEnabled(true) end
+  messages:EnableMouse(true)
   messages:EnableMouseWheel(true)
   messages:SetScript("OnMouseWheel", function(self, delta)
     if IsShiftKeyDown() then
@@ -186,17 +187,9 @@ function UI.ChatPane(chatBox, opts)
     local setItemRef = rawget(_G, "SetItemRef")
     if setItemRef then pcall(setItemRef, link, text, button, DEFAULT_CHAT_FRAME) end
   end)
-  messages:SetScript("OnHyperlinkEnter", function(self, link, text)
+  messages:SetScript("OnHyperlinkEnter", function(self, link)
     local kind = link:match("^(%a+):")
-    -- a guild member's name: the click opens their page with Blizzard's member panel (UI/Notes.lua)
-    local member = kind == "player" and ns.Roster.Find(link:match("^player:([^:]+)") or "")
-    if member and UI.Notes then
-      local offset, count = self:GetScrollOffset(), self:GetNumMessages()
-      UI.Notes.HoverLink(self, member, function(button)
-        local click = self:GetScript("OnHyperlinkClick")
-        if click then click(self, link, text or link, button) end
-      end, function() return self:GetScrollOffset() == offset and self:GetNumMessages() == count end)
-    end
+    -- Keep player links on the chat frame so the right click reaches OnHyperlinkClick.
     if kind == "item" or kind == "spell" or kind == "enchant" or kind == "quest" or kind == "achievement" then
       GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
       pcall(GameTooltip.SetHyperlink, GameTooltip, link)
@@ -382,6 +375,7 @@ local function Build(panel)
     local highlight = row:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetAllPoints()
     highlight:SetColorTexture(0.620, 0.650, 0.690, 0.12)
+    row.useRosterMenu = true
     row:SetScript("OnEnter", function(self) if self.member then UI.MemberTooltip(self, self.member) end end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
     row:SetScript("OnMouseUp", function(self, button)
