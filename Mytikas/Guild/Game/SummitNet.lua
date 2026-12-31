@@ -4,7 +4,7 @@
 local _, ns = ...
 local S, Names = ns.Summit, ns.Names
 -- A gold client must never interpret an item count as a gold wager.
-local PREFIX = "MtkSummit3"
+local PREFIX = "MtkSummit2"
 local Net = {}
 Net.__index = Net
 local hosted
@@ -323,7 +323,7 @@ function Net:Invite(name)
   C_Timer.After(8,function()
     if self.room==r and not r.game and r.pendingInvites[key]==token and not seat(r,name) then
       r.pendingInvites[key]=nil
-      S.Notify("No delivery confirmation from "..displayed(name)..". Both players need Mytikas 3.2.0.")
+      S.Notify("No delivery confirmation from "..displayed(name)..". Both players need Mytikas 3.1.3.")
     end
   end)
   return true
