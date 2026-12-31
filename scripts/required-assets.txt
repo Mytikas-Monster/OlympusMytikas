@@ -88,4 +88,3 @@ Mytikas/Media/raids/time-lost-battalion.tga
 Mytikas/Media/raids/tracker-stillwind.tga
 Mytikas/Media/raids/umbrinoth.tga
 Mytikas/Media/raids/well-of-sorrow.tga
-

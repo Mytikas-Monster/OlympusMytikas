@@ -17,7 +17,7 @@ ADDON = "Mytikas"
 COMPONENT = r"(?:0|[1-9][0-9]{0,7})"
 TAG = re.compile(rf"v{COMPONENT}\.{COMPONENT}\.{COMPONENT}")
 MAX_ZIP_BYTES = 8_000_000
-MAX_EXPANDED_BYTES = 18_000_000
+MAX_EXPANDED_BYTES = 16_000_000
 ORIGINAL_DIGEST = "05466fd4f0c90eb54ee732fa8018df7a1928df9ad07b49709806fe8d0032ffd5"
 # A TOC must load one complete layout: 1.x (v1.0.0-v1.1.4) or 2.0 and later.
 REQUIRED_LAYOUTS = (
