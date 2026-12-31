@@ -1,3 +1,10 @@
+Mytikas 3.0.1 for WoW Forever 1.60.1
+
+- KoS pins now update when you see a listed enemy on a nameplate, target them or mouse over them. These observations stay local.
+- Guild death reports can place a pin before the board update arrives. The newest sighting wins and pins expire after 30 minutes.
+- Look for a ? on approximate locations. Pins appear on the world map, including the Azeroth view, and on the minimap when in range.
+- Failed map registrations retry automatically. Use /kos pins to check registration and /kos where NAME to check a board entry.
+
 Mytikas 3.0.0 for WoW Forever 1.60.1
 
 - New Mytikas crest, banner and First Light artwork, with a navy and gold interface and Inter fonts.

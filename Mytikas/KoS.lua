@@ -93,6 +93,9 @@ local MapLib = {}
 MapLib.pinDirty = true
 MapLib.pinPool = {}
 MapLib.active = {}
+-- Local observations must never enter saved rows, guild sync or bounty announcements.
+MapLib.observed = setmetatable({}, {__mode = "k"})
+MapLib.worldFlag = rawget(_G, "HBD_PINS_WORLDMAP_SHOW_WORLD") or 3
 MapLib.pinArt = "Interface\\AddOns\\Mytikas\\Media\\bounty"
 MapLib.showFlag = (type(HBD_PINS_WORLDMAP_SHOW_CONTINENT) == "number"
 	and HBD_PINS_WORLDMAP_SHOW_CONTINENT) or 2
@@ -1271,6 +1274,7 @@ local function StoreDeath(d)
 		i = i - 1
 	end
 	while #list > MAX_DEATHS do table.remove(list) end
+	if d.spot and not MapLib.PinExpired(d.spot) then MapLib.pinDirty = true end
 	return d
 end
 
@@ -1722,9 +1726,14 @@ function MapLib.Grid(v)
 	return n >= 0 and n <= SPOT_GRID and n or nil
 end
 
+function MapLib.ReadXY(pos)
+	if type(pos.GetXY) == "function" then return pos:GetXY() end
+	return pos.x, pos.y
+end
+
 function MapLib.XY(pos)
-	if type(pos) ~= "table" or type(pos.GetXY) ~= "function" then return nil end
-	local ok, x, y = pcall(pos.GetXY, pos)
+	if type(pos) ~= "table" or Secret(pos) or (ns.IsRestricted and ns.IsRestricted(pos)) then return nil end
+	local ok, x, y = pcall(MapLib.ReadXY, pos)
 	if not ok then return nil end
 	local gx, gy = MapLib.Grid(x), MapLib.Grid(y)
 	if not gx or not gy or (gx == 0 and gy == 0) then return nil end
@@ -1826,9 +1835,59 @@ end
 local function SpotBetter(a, b)
 	if not a then return false end
 	if not b then return true end
-	if a.kind == "exact" and b.kind ~= "exact" then return true end
-	if a.kind ~= "exact" and b.kind == "exact" then return false end
-	return (tonumber(a.at) or 0) >= (tonumber(b.at) or 0)
+	local ta, tb = tonumber(a.at) or 0, tonumber(b.at) or 0
+	if ta ~= tb then return ta > tb end
+	return a.kind == "exact" or b.kind ~= "exact"
+end
+
+-- A visible enemy may have no readable coordinates. In that case only use
+-- our position as an estimate while the enemy is actually in view.
+function MapLib.ObserveUnit(unit)
+	if not ns.Enabled() or Ask(UnitExists, unit) ~= true or Ask(UnitIsPlayer, unit) ~= true then return end
+	local guid = Guid(Ask(UnitGUID, unit))
+	if not guid then return end
+	local e = Entry(guid)
+	if not e then
+		local name = ns.KosKey(Ask(UnitFullName, unit) or Ask(UnitName, unit))
+		e = name and Entry("n:" .. name)
+		if not e or not e.kos then return end
+	end
+	if Ask(UnitCanAttack, "player", unit) ~= true or Ask(UnitIsVisible, unit) ~= true then return end
+	if DB().ignoreInstances ~= false and Ask(IsInInstance) then return end
+	local map, x, y = MapLib.MapSpot(unit)
+	local kind = "exact"
+	if not map then
+		map, x, y = MapLib.MapSpot("player")
+		kind = "nearby"
+	end
+	if not map or Guid(Ask(UnitGUID, unit)) ~= guid then return end
+	local point = {map=map, x=x, y=y, at=Clock(), kind=kind}
+	local old = MapLib.observed[e]
+	if not SpotBetter(point, old) or not SpotBetter(point, e.spot) then return end
+	if old and not MapLib.PinExpired(old) and SpotBetter(old, e.spot)
+		and old.map == map and old.x == x and old.y == y and old.kind == kind then
+		old.at = point.at
+		return
+	end
+	MapLib.observed[e] = point
+	MapLib.pinDirty = true
+	RefreshIfShown()
+end
+
+function MapLib.Display(e)
+	local point = e.spot
+	if e.guid then
+		local s = Store()
+		for _, d in ipairs(s.deaths) do
+			if d.kguid == e.guid and not Board.RemovedHere(s, e) and SpotBetter(d.spot, point)
+				and (not point or d.spot.at ~= point.at or d.spot.kind ~= point.kind) then
+				point = d.spot
+			end
+		end
+	end
+	if SpotBetter(MapLib.observed[e], point) then point = MapLib.observed[e] end
+	if point == e.spot then return e end
+	return {guid=e.guid, name=e.name, spot=point}
 end
 
 -- The bare place and time, with no lead-in. Used wherever the line already says "last known
@@ -1845,7 +1904,7 @@ end
 local function SpotLine(e)
 	local place, near = ns.SpotPlace(e)
 	if not place then return nil end
-	if near then return "last seen near where I died: " .. place end
+	if near then return "approximate sighting: " .. place end
 	return "last seen at " .. place
 end
 
@@ -1853,7 +1912,7 @@ end
 ns.KnownSpot = function(e, missing)
 	local place, near = ns.SpotPlace(e)
 	if not place then return "last known location unavailable" .. (missing or "") end
-	return "last known location: " .. (near and "near " or "") .. place
+	return "last known location: " .. (near and "approx. " or "") .. place
 end
 
 -- LayerSwap keeps a letter for every layer it has stood on: LayerSwapDB.layers[full id].letter,
@@ -2811,7 +2870,8 @@ function MapLib.PinAge(spot)
 end
 
 function MapLib.PinExpired(spot)
-	return MapLib.PinAge(spot) >= PIN_TTL
+	local age = MapLib.PinAge(spot)
+	return age < 0 or age >= PIN_TTL
 end
 
 -- Only active pins can become due. Checking them (instead of every stored spot) means a row that
@@ -2834,6 +2894,9 @@ function MapLib.MakePin()
 		icon:SetAllPoints(p)
 		icon:SetTexture(MapLib.pinArt)
 		p.icon = icon
+		p.estimate = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		p.estimate:SetPoint("TOPRIGHT", p, "TOPRIGHT", 3, 3)
+		p.estimate:SetText("?")
 		p:SetScript("OnEnter", function(self)
 			local e = self.entry
 			if not e then return end
@@ -2841,9 +2904,6 @@ function MapLib.MakePin()
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:AddLine(Plain(e.name or "unknown") .. " - last known location", 1, 1, 1)
 			GameTooltip:AddLine(SpotLine(e) or "last known location unavailable", 1, 1, 1, true)
-			if e.spot and e.spot.kind == "nearby" then
-				GameTooltip:AddLine("nearby, not an exact killer pin", 0.95, 0.55, 0.3)
-			end
 			GameTooltip:Show()
 		end)
 		p:SetScript("OnLeave", function()
@@ -2857,6 +2917,8 @@ function MapLib.MakePin()
 end
 
 function MapLib.Release(pins)
+	MapLib.retryAt = nil
+	MapLib.pinSig = nil
 	pins = pins or MapLib.Pins()
 	if pins then
 		pcall(pins.RemoveAllWorldMapIcons, pins, MapLib)
@@ -2873,6 +2935,32 @@ function MapLib.Release(pins)
 	MapLib.pinCount, MapLib.worldCount, MapLib.miniCount = 0, 0, 0
 end
 
+-- Death reports and board rows travel independently. Show the latest valid
+-- point once per enemy, without restoring a deleted enemy or crediting a kill.
+function MapLib.VisibleRows(s)
+	local rows = {}
+	local function consider(guid, name, spot)
+		if type(spot) ~= "table" or MapLib.PinExpired(spot) then return end
+		local map = Num(spot.map, 1, 9999999)
+		local x, y = Num(spot.x, 0, SPOT_GRID), Num(spot.y, 0, SPOT_GRID)
+		if not map or not x or not y or (x == 0 and y == 0) then return end
+		if not rows[guid] or SpotBetter(spot, rows[guid].spot) then
+			rows[guid] = {guid=guid, name=name, spot=spot}
+		end
+	end
+	for _, d in ipairs(s.deaths) do
+		if d.spot and d.kguid and type(d.kname) == "string" and not s.removed[d.kguid]
+			and not s.removed["n:" .. d.kname:lower()] then
+			consider(d.kguid, d.kname, d.spot)
+		end
+	end
+	for guid, e in pairs(s.entries) do
+		consider(guid, e.name, e.spot)
+		consider(guid, e.name, MapLib.observed[e])
+	end
+	return rows
+end
+
 function MapLib.Refresh()
 	MapLib.pinDirty = false
 	if not ns.Enabled() then
@@ -2882,95 +2970,62 @@ function MapLib.Refresh()
 	local pins = MapLib.Pins()
 	if not pins then
 		MapLib.Release(nil)
+		MapLib.retryAt = Mono() + 5
 		return 0
 	end
-	-- Identity check: during a digest burst pinDirty fires every second, and
-	-- a teardown + re-add of a bit-identical pin set is pure churn. Rebuild
-	-- only when the wanted set (guid/map/x/y/kind/gamepad) actually changed
-	-- or a pin has aged out.
-	local wanted, countNow = {}, 0
-	local gamepadNow = MapLib.GamepadUI()
-	local s = Store()
-	for _, e in pairs(s.entries) do
-		local spot = e and e.spot
-		if spot and spot.map and spot.x and spot.y and not MapLib.PinExpired(spot) then
-			local map = tonumber(spot.map)
-			local x, y = tonumber(spot.x) / SPOT_GRID, tonumber(spot.y) / SPOT_GRID
-			if map and MapLib.ValidPoint(x, y) then
-				countNow = countNow + 1
-				wanted[#wanted + 1] = (e.guid or e.name or "?") .. "|" .. map
-					.. "|" .. math.floor(x * 10000) .. "|" .. math.floor(y * 10000)
-					.. "|" .. (spot.kind or "") .. "|" .. (gamepadNow and "g" or "w")
-			end
-		end
+	-- Include the observation time so a fresh report at the same coordinates
+	-- renews the tooltip and expiry. Retry incomplete registrations as well.
+	local wanted, rows = {}, MapLib.VisibleRows(Store())
+	local gamepad = MapLib.GamepadUI()
+	for guid, e in pairs(rows) do
+		local spot = e.spot
+		wanted[#wanted + 1] = table.concat({guid, e.name or "", spot.map, spot.x,
+			spot.y, spot.kind or "", spot.at, gamepad and "g" or "w"}, "|")
 	end
 	table.sort(wanted)
 	local sig = table.concat(wanted, ";")
-	local expired = false
-	if countNow > 0 then
-		local okE, anyExpired = pcall(function()
-			for _, a in ipairs(MapLib.active or {}) do
-				if a.spot and MapLib.PinExpired(a.spot) then return true end
-			end
-			return false
-		end)
-		expired = (okE and anyExpired == true)
-	end
-	if sig == MapLib.pinSig and not expired and #(MapLib.active or {}) == countNow then
-		return MapLib.pinCount
-	end
-	MapLib.pinSig = sig
+	if sig == MapLib.pinSig and not MapLib.retryAt then return MapLib.pinCount end
 	MapLib.Release(pins)
-	local gamepad = gamepadNow
-	for _, e in pairs(s.entries) do
-		local spot = e and e.spot
-		if spot and spot.map and spot.x and spot.y and not MapLib.PinExpired(spot) then
-			local map = tonumber(spot.map)
-			local x, y = tonumber(spot.x) / SPOT_GRID, tonumber(spot.y) / SPOT_GRID
-			if map and MapLib.ValidPoint(x, y) then
-				local a = table.remove(MapLib.pinPool) or MapLib.MakePin()
-				local near = (spot.kind == "nearby")
-				a.entry, a.spot = e, spot
-				a.world.entry, a.mini.entry = e, e
-				a.world:SetSize(24, 24)
-				a.mini:SetSize(18, 18)
-				if near then
-					a.world.icon:SetVertexColor(0.72, 0.74, 0.78, 1)
-					a.mini.icon:SetVertexColor(0.72, 0.74, 0.78, 1)
-				else
-					a.world.icon:SetVertexColor(1, 1, 1, 1)
-					a.mini.icon:SetVertexColor(1, 1, 1, 1)
-				end
-				a.world:Show()
-				-- Pooled pins can retain a previous zone's anchor. Only HereBeDragons
-				-- may show the minimap pin after checking map and range.
-				a.mini:Hide()
-				a.mini:ClearAllPoints()
-				local wok, wadded = false, false
-				if not gamepad then
-					wok, wadded = pcall(pins.AddWorldMapIconMap, pins, MapLib, a.world, map,
-						x, y, MapLib.showFlag)
-					wok, wadded = (wok and wadded ~= false), nil
-				end
-				-- A sighting is a fixed point. Hide it beyond minimap range instead
-				-- of dragging the mountain around the rim as the player moves.
-				local mok, madded = pcall(pins.AddMinimapIconMap, pins, MapLib, a.mini, map,
-					x, y, false, false)
-				mok = (mok and madded ~= false)
-				if not wok then a.world:Hide() end
-				if not mok then a.mini:Hide() end
-				if wok or mok then
-					MapLib.active[#MapLib.active + 1] = a
-					MapLib.pinCount = MapLib.pinCount + 1
-					if wok then MapLib.worldCount = MapLib.worldCount + 1 end
-					if mok then MapLib.miniCount = MapLib.miniCount + 1 end
-				else
-					a.world.entry, a.mini.entry, a.entry, a.spot = nil, nil, nil, nil
-					MapLib.pinPool[#MapLib.pinPool + 1] = a
-				end
-			end
+	for _, e in pairs(rows) do
+		local spot = e.spot
+		local map = tonumber(spot.map)
+		local x, y = spot.x / SPOT_GRID, spot.y / SPOT_GRID
+		local a = table.remove(MapLib.pinPool) or MapLib.MakePin()
+		local near = spot.kind == "nearby"
+		a.entry, a.spot = e, spot
+		for _, pin in ipairs({a.world, a.mini}) do
+			pin.entry = e
+			pin.estimate:SetShown(near)
+			if near then pin.icon:SetVertexColor(0.72, 0.74, 0.78, 1)
+			else pin.icon:SetVertexColor(1, 1, 1, 1) end
+			-- Only HereBeDragons may show a reused pin after map and range checks.
+			pin:Hide()
+			pin:ClearAllPoints()
+		end
+		local wok = false
+		if not gamepad then
+			local ok, added = pcall(pins.AddWorldMapIconMap, pins, MapLib, a.world, map,
+				x, y, MapLib.worldFlag)
+			wok = ok and added ~= false
+		end
+		-- A sighting is fixed in the zone. Never float it along the rim.
+		local mok, madded = pcall(pins.AddMinimapIconMap, pins, MapLib, a.mini, map,
+			x, y, false, false)
+		mok = mok and madded ~= false
+		if not mok or (not gamepad and not wok) then MapLib.retryAt = Mono() + 5 end
+		if not wok then a.world:Hide() end
+		if not mok then a.mini:Hide() end
+		if wok or mok then
+			MapLib.active[#MapLib.active + 1] = a
+			MapLib.pinCount = MapLib.pinCount + 1
+			if wok then MapLib.worldCount = MapLib.worldCount + 1 end
+			if mok then MapLib.miniCount = MapLib.miniCount + 1 end
+		else
+			a.world.entry, a.mini.entry, a.entry, a.spot = nil, nil, nil, nil
+			MapLib.pinPool[#MapLib.pinPool + 1] = a
 		end
 	end
+	MapLib.pinSig = sig
 	return MapLib.pinCount
 end
 
@@ -3300,6 +3355,7 @@ local function ApplyEntry(remote, sender)
 	remote.auto = false
 	remote.src = "shared"
 	KeepLocalProof(remote)
+	if mine then MapLib.observed[remote] = MapLib.observed[mine] end
 	s.entries[remote.guid] = remote
 	kosNameMapCache = nil
 	-- A real player's row replaces the name-only stand-in for the same name, exactly as AddKill
@@ -3309,6 +3365,7 @@ local function ApplyEntry(remote, sender)
 		local looseKey = "n:" .. Clean(remote.name, MAX_NAME):lower()
 		local loose = s.entries[looseKey]
 		if loose and loose.guid == looseKey then
+			if MapLib.observed[loose] then MapLib.pinDirty = true end
 			if loose.kos then remote.kos = true end
 			if loose.spot then MapLib.pinDirty = true end
 			s.entries[looseKey] = nil
@@ -3491,6 +3548,7 @@ local function AddKill(guid, name, class, src, reason, spot, klevel, klayer)
 	-- the death feed (a history restore) or a hand-typed add may.
 	local tomb = s.removed[guid] or s.removed[looseKey] or nil
 	if tomb and src ~= "manual" and src ~= "history" then return nil, "deleted" end
+	if loose and MapLib.observed[loose] then MapLib.pinDirty = true end
 	if loose then
 		if loose.spot then MapLib.pinDirty = true end
 		s.entries[looseKey] = nil
@@ -5370,7 +5428,7 @@ local function Handler(msg)
 			return
 		end
 		ns.FillKillerInfo(e)
-		Say("%s: %s", e.name, SpotStatus(e))
+		Say("%s: %s", e.name, SpotStatus(MapLib.Display(e)))
 		Say("killer: %s", ns.KillerLine(e) or "level and layer unknown - the client gave nothing readable")
 		local cached = e and ns.seenLevels[e.guid]
 		Say("level read: %s; guild roster: %s; Mytikas record: %s; LayerSwap layer: %s",
@@ -5389,10 +5447,11 @@ local function Handler(msg)
 		end
 		MapLib.pinDirty = true
 		local n = MapLib.Refresh()
-		Say("%d last-known location pin(s): %d on the world map, %d on the minimap.",
+		Say("%d last-known location pin(s) registered: %d world map, %d minimap.",
 			n, MapLib.worldCount, MapLib.miniCount)
-		Say("pins expire 30 minutes after the last sighting; /kos where still keeps the location.")
-		Say("only people running Kill on Sight see them; a nearby point is not an exact killer pin.")
+		if MapLib.retryAt then Say("a map rejected a pin; retrying in 5 seconds.") end
+		Say("pins expire 30 minutes after the last sighting. Use /kos where for a board entry.")
+		Say("the minimap shows nearby pins in your zone. A ? means an approximate location.")
 		if MapLib.GamepadUI() then Say("world map pins are off in the gamepad UI; minimap pins stay.") end
 		return
 	end
@@ -5479,8 +5538,11 @@ local function RefreshMarks()
 	-- At half the per-unit probe cooldown: nothing can become probe-eligible
 	-- sooner than 5s anyway, so walking ~50 unit tokens twice a second was
 	-- ~100 pcall calls a second that all hit the cooldown.
-	if Mono() - lastSweepAt >= 2.5 then
+	local scan = Mono() - lastSweepAt >= 2.5
+	if scan then
 		lastSweepAt = Mono()
+		pcall(MapLib.ObserveUnit, "target")
+		pcall(MapLib.ObserveUnit, "mouseover")
 		for _, unit in ipairs(ns.InfoUnits()) do ns.RememberLevel(unit) end
 	end
 	if type(C_NamePlate) ~= "table" or type(C_NamePlate.GetNamePlateForUnit) ~= "function" then return end
@@ -5499,6 +5561,7 @@ local function RefreshMarks()
 			-- A hand-added Permanent KoS name has no GUID yet, so match the plate by its full name.
 			-- Bounty rows keep matching by GUID only; a name never borrows a stranger's row.
 			if not e then e = kosByName[ns.KosKey(Ask(UnitFullName, unit) or Ask(UnitName, unit)) or ""] end
+			if scan and e then pcall(MapLib.ObserveUnit, unit) end
 			-- An older row may have been saved with both numbers at 0. A target we can actually see
 			-- now is a real sighting, so fill what is missing; never fill from a name alone.
 			-- One fill attempt per row per 5s: a fill walks every visible unit token and can
@@ -5598,11 +5661,15 @@ frame:RegisterEvent("GUILD_ROSTER_UPDATE")
 frame:SetScript("OnEvent", function(self, event, ...)
 	if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
 		rankOfCache = {}
-		if not ns.HasGuildAccess() then Board.DiscardPending() else Board.CheckScope() end
-	end
-	if event == "PLAYER_GUILD_UPDATE" and not ns.HasGuildAccess() then
-		pcall(MapLib.Release, nil)
-		pcall(RefreshMarks)
+		if not ns.HasGuildAccess() then
+			Board.DiscardPending()
+			MapLib.pinDirty = true
+			pcall(MapLib.Release, nil)
+			pcall(RefreshMarks)
+		else
+			Board.CheckScope()
+			if event == "PLAYER_GUILD_UPDATE" then MapLib.pinDirty = true end
+		end
 	end
 	-- A disabled addon does nothing in the world: no deaths, no sync, no plates, no reminders.
 	-- ADDON_LOADED and PLAYER_LOGIN still pass so Init can run and the button can turn it back on.
@@ -5715,7 +5782,9 @@ On("PLAYER_LOGIN", function()
 		C_Timer.NewTicker(1, function()
 			if not live() then return end
 			local ok, expired = pcall(MapLib.HasExpired)
-			if MapLib.pinDirty or (ok and expired) then pcall(MapLib.Refresh) end
+			if MapLib.pinDirty or (ok and expired) or (MapLib.retryAt and Mono() >= MapLib.retryAt) then
+				pcall(MapLib.Refresh)
+			end
 		end)
 	end
 	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
@@ -5773,7 +5842,12 @@ QueueRefreshMarks = function()
 		pcall(RefreshMarks)
 	end
 end
-On("NAME_PLATE_UNIT_ADDED", function() QueueRefreshMarks() end)
+On("NAME_PLATE_UNIT_ADDED", function(unit)
+	QueueRefreshMarks()
+	if unit then MapLib.ObserveUnit(unit) end
+end)
+On("PLAYER_TARGET_CHANGED", function() MapLib.ObserveUnit("target") end)
+On("UPDATE_MOUSEOVER_UNIT", function() MapLib.ObserveUnit("mouseover") end)
 On("NAME_PLATE_UNIT_REMOVED", function() QueueRefreshMarks() end)
 
 On("PLAYER_DEAD", function() OnPlayerDead() end)
@@ -6450,7 +6524,9 @@ MtkAddon.RegisterPage("kos", function(pf)
             .. " of " .. #list)
         local e = ui.tab == "ledger" and Store().entries[ui.ledgerSel] or ui.selected
         if e then
-            ui.spot:SetText("LAST KNOWN LOCATION: " .. (ns.SpotPlace and ns.SpotPlace(e) or "unavailable"))
+            local displayed = MapLib.Display(e)
+            local place, near = ns.SpotPlace(displayed)
+            ui.spot:SetText("LAST KNOWN LOCATION: " .. (near and "approx. " or "") .. (place or "unavailable"))
             ui.killerLine:SetText(ns.KillerLine(e) or "")
             local lines = {}
             if e.kos then
@@ -6463,7 +6539,7 @@ MtkAddon.RegisterPage("kos", function(pf)
                 end
             end
             if ns.KnownSpot then
-                local sp = ns.KnownSpot(e)
+                local sp = ns.KnownSpot(displayed)
                 -- KnownSpot already carries its own "last known location:"
                 -- lead-in - adding another doubled the line in the detail card
                 if sp then lines[#lines + 1] = sp end
