@@ -87,8 +87,8 @@ GAMING (Summit Roll)
 --------------------
 - Open J > Gaming or type /mytikas gaming. Access stays guild-locked:
   during the merger, members of Mytikas and Olympus Mytikas can play.
-  Everyone at a table needs Mytikas 3.1.0 - the game speaks a new
-  message prefix, so older versions cannot join the same table.
+  Use 3.1.1 for corrected balances. The game protocol is compatible
+  with 3.1.0. Versions before 3.1.0 cannot join.
 - Modes: Practice (private, against a bot), Duel (2 players), Table
   (2-40 players) or Teams (4-40, even number, Gold vs Navy sides).
   Tables seat up to 40 players; use Next seats to page through them.
@@ -108,6 +108,7 @@ GAMING (Summit Roll)
   and the pot. Invite players by full name or invite your target,
   shuffle seats, or click a guest's seat to move or remove them
   before the match. The host starts it when the seats are ready.
+  Invitations appear after login even before you first open Gaming.
 - Guests: click Find tables, then click the host's row in Guild
   tables. A staked table shows its stake; confirm it before joining.
   Any table can also be watched: spectators see everything but
@@ -131,12 +132,16 @@ GAMING (Summit Roll)
   staked Duel, after round 1 either player may offer Double or
   nothing; both must agree. The same winner twice means the loser
   pays double the stake in total; split wins mean nobody owes.
+  Only the second result carries the final balance. In Sudden Death
+  the loser divides one stake among survivors. Results shows exact
+  trade amounts; spare copper goes to survivors in seat order.
 - Records (right panel): Roll log lists the live rolls of the
   current match. Rivals shows standings, your record, streaks, net
   gold, points and tiebreaks; click a player for the head-to-head.
   Results lists finished matches, filterable by mode and rule; click
   a match for its details and a local Mark paid note you set after
-  paying by trade. The newest 50 multiplayer matches are stored on
+  paying by trade. Click Next seats in large match details to cycle
+  through every player. The newest 50 multiplayer matches are stored on
   your computer only. Practice games don't count.
 - Guests can click Leave table. The host can click Close table.
   Rematch rotates the starting player.
@@ -245,7 +250,7 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Mytikas 3.1.0
+- Mytikas 3.1.1
 
 MEMBERS AND MEMBER HISTORY
 Click Note or Officer Note to reverse alphabetical order. Blanks stay last.

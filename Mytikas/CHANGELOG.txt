@@ -1,3 +1,11 @@
+Mytikas 3.1.1 for WoW Forever 1.60.1
+
+- A completed double or nothing has one settlement. Split wins and rolled-over stakes no longer ask for payment.
+- Sudden Death shares are shown in gold, silver and copper. The first surviving seats take any spare copper.
+- Results show all 40 seats via Next seats. Two Lives and Elimination have separate descriptions and record filters.
+- Receive invitations after login, even before opening Gaming. Joining a bet still requires confirmation.
+- Restored the full-resolution background using lossless TGA compression.
+
 Mytikas 3.1.0 for WoW Forever 1.60.1
 
 - J > Gaming or /mytikas gaming opens Summit Roll. Practice privately against a bot, or host a Duel, Table or Teams game. Access stays guild-locked: during the merger, members of Mytikas and Olympus Mytikas can play.
