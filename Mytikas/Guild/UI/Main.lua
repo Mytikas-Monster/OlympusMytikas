@@ -402,20 +402,36 @@ local function FitTabs()
         if face and size then tab.font = { face, size, flags } end
       end
       if not tab.textWidth then
-        tab.textWidth = math.ceil(label and label:GetStringWidth() or 68)
+        local measured = label and (label.GetUnboundedStringWidth and label:GetUnboundedStringWidth() or label:GetStringWidth())
+        tab.textWidth = math.ceil(measured and measured>0 and measured or 68)
         tab.padding = math.max(20, 52 - tab.textWidth)
       end
       count, text, padding = count + 1, text + tab.textWidth, padding + tab.padding
     end
   end
   if count == 0 then return end
-  local available = frame:GetWidth() - 80 - count * 4
+  local available = frame:GetWidth() - 68 - 18 - (count-1) * 4
   local scale = math.min(1, (available - count * 6) / math.max(1, text))
   local space = math.min(1, math.max(0, available - count * 6 - text) / (padding - count * 6))
+  -- Pin both edges to the window. Template padding and fractional UI
+  -- scaling must not accumulate across the row or move the final tab.
+  local x = 68
   for _, tab in ipairs(tabs) do
     if tab.button then
       local width = math.floor(tab.textWidth * scale + 6 + (tab.padding - 6) * space)
-      tab.button:SetWidth(width)
+      local button = tab.button
+      button:ClearAllPoints()
+      button:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -34)
+      button:SetPoint("BOTTOMRIGHT", frame, "TOPLEFT", x + width, -58)
+      x = x + width + 4
+      local label = button:GetFontString()
+      if label then
+        label:ClearAllPoints()
+        label:SetPoint("CENTER", button, "CENTER", 0, 1)
+        label:SetWidth(width-2)
+        label:SetJustifyH("CENTER")
+        label:SetWordWrap(false)
+      end
       if tab.font and tab.scale ~= scale then
         local font = tab.font
         tab.button:GetFontString():SetFont(font[1], math.max(9, math.floor(font[2] * scale)), font[3])
@@ -738,6 +754,7 @@ function UI.SelectTab(key)
   tab.panel:Show()
   -- a side tab (communities) leaves no bottom tab selected
   if rawget(_G, "PanelTemplates_SetTab") then pcall(PanelTemplates_SetTab, frame, tab.index or 0) end
+  FitTabs()
   ns.Perf.Mark("tab " .. tostring(key) .. ": OnShow")
   if tab.view.OnShow then ns.Perf.Call("show", key, ns.SafeCall, tab.view.OnShow, tab.view) end
   ns.Perf.Mark("tab " .. tostring(key) .. ": refresh")
@@ -866,18 +883,6 @@ local function LayoutTabs()
     local button = tab.button
     if button then
       button:SetShown(not noGuild)
-      if button.unguilded ~= noGuild then
-        button.unguilded = noGuild
-        button:ClearAllPoints()
-        -- the strip INSIDE the window, directly under the header hairline: our main window's
-        -- tab strip (Shell.lua). First chip clear of the emblem, 4px pitch like the main window.
-        if tab.index == 1 then
-          button:SetPoint("TOPLEFT", frame, "TOPLEFT", 68, -34)
-        else
-          local previous = noGuild and byKey.mytikas.button or tabs[i - 1].button
-          button:SetPoint("LEFT", previous, "RIGHT", 4, 0)
-        end
-      end
     end
   end
 end
