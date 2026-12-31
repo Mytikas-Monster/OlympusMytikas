@@ -2,7 +2,7 @@
 -- Mytikas 2.0 - Shell.lua
 -- Mytikas pages live in the guild window. All commands share the same router.
 
-local ADDON, OM = ...
+local ADDON, MtkAddon = ...
 local shell, content, active
 local tabButtons, pages = {}, {}
 local officersRefresh
@@ -44,7 +44,7 @@ local function SetKosEnabled(on)
 	MytikasDB = MytikasDB or {}
 	MytikasDB.kosEnabled = on
 	-- let the engine release its pins and stop its timers too
-	if type(OM.SetEnabled) == "function" then pcall(OM.SetEnabled, on) end
+	if type(MtkAddon.SetEnabled) == "function" then pcall(MtkAddon.SetEnabled, on) end
 	if shell and shell.kosPill then
 		shell.kosPill:SetText(on and "KoS ON" or "KoS OFF")
 		shell.kosPill:SetStyle(on and "pill-on" or "pill-off")
@@ -53,32 +53,38 @@ local function SetKosEnabled(on)
 		Navigation(active)
 	end
 	if not on and active == "kos" then
-		if shell and (not shell.IsVisible or shell:IsVisible()) then OM.Show("recruit")
+		if shell and (not shell.IsVisible or shell:IsVisible()) then MtkAddon.Show("recruit")
 		else active, MytikasDB.lastTab = "recruit", "recruit" end
 	end
-	OM.Say("Kill on Sight is now " .. (on and "ON" or "OFF") .. ".")
+	MtkAddon.Say("Kill on Sight is now " .. (on and "ON" or "OFF") .. ".")
 end
-OM.SetKosEnabled = SetKosEnabled
+MtkAddon.SetKosEnabled = SetKosEnabled
 
 -- Saved variables are shared by alts. Never infer access from saved data.
 local function CurrentGuild(leadership, allowMaiar)
 	if IsInGuild() ~= true then return false end
 	local guild, rank, index = GetGuildInfo("player")
 	if issecretvalue and issecretvalue(guild) then return false end
-	if guild ~= "Olympus Mytikas" then return false end
-	if not leadership then return true end
+	-- Temporary merger access. Remove the second name after the transition.
+	if guild ~= "Mytikas" and guild ~= "Olympus Mytikas" then return false end
+	if not leadership then return true, guild end
 	if issecretvalue and (issecretvalue(rank) or issecretvalue(index)) then return false end
 	if type(rank) ~= "string" or not rank:find("%S") or type(index) ~= "number"
 		or index < 0 or index > 9 or index % 1 ~= 0 then return false end
 	if index == 0 then
 		if type(IsGuildLeader) == "function" then return IsGuildLeader() == true end
-		local key = OM.RankDragons and OM.RankDragons.RankKey and OM.RankDragons.RankKey(rank) or rank:lower()
+		local key = MtkAddon.RankDragons and MtkAddon.RankDragons.RankKey and MtkAddon.RankDragons.RankKey(rank) or rank:lower()
 		return key == "eru iluvatar" or key == "guild master"
 	end
 	return rank:lower() == "valar" or (allowMaiar == true and rank:lower() == "maiar")
 end
 
-function OM.HasGuildAccess()
+function MtkAddon.AccessGuildName()
+	local ok, allowed, name = pcall(CurrentGuild, false)
+	if ok and allowed == true then return name end
+end
+
+function MtkAddon.HasGuildAccess()
 	local ok, allowed = pcall(CurrentGuild, false)
 	return ok and allowed == true
 end
@@ -88,7 +94,7 @@ local function IsOfficer()
 	local ok, allowed = pcall(CurrentGuild, true, false)
 	return ok and allowed == true
 end
-OM.HasLeadershipAccess = IsOfficer
+MtkAddon.HasLeadershipAccess = IsOfficer
 
 local function CanViewLeadership()
 	local ok, allowed = pcall(CurrentGuild, true, true)
@@ -126,19 +132,19 @@ local function BuildShell(panel)
 	local logo = f:CreateTexture(nil, "ARTWORK")
 	logo:SetSize(216, 54)
 	logo:SetPoint("TOPLEFT", f, "TOPLEFT", 10, 7)
-	logo:SetTexture(OM.WORDMARK_ART)
-	f.omLogo = logo
+	logo:SetTexture(MtkAddon.WORDMARK_ART)
+	f.mtkLogo = logo
 	for _, spec in ipairs(TABS) do
 		local id = spec[1]
-		local b = OM.Button(f, spec[2], spec[3], 26, "chip", true)
-		b:SetScript("OnClick", function() OM.Show(id) end)
+		local b = MtkAddon.Button(f, spec[2], spec[3], 26, "chip", true)
+		b:SetScript("OnClick", function() MtkAddon.Show(id) end)
 		tabButtons[id] = b
 	end
-	local pill = OM.Button(f, KosEnabled() and "KoS ON" or "KoS OFF", 104, 28,
+	local pill = MtkAddon.Button(f, KosEnabled() and "KoS ON" or "KoS OFF", 104, 28,
 		KosEnabled() and "pill-on" or "pill-off")
 	pill:SetPoint("TOPRIGHT", f, "TOPRIGHT", -16, -5)
 	pill:SetScript("OnClick", function() SetKosEnabled(not KosEnabled()) end)
-	OM.Tip(pill, "Kill on Sight", "Toggle kill notices, board sync, badges and pins.")
+	MtkAddon.Tip(pill, "Kill on Sight", "Toggle kill notices, board sync, badges and pins.")
 	f.kosPill = pill
 	content = CreateFrame("Frame", nil, f)
 	content:SetSize(1088, 444)
@@ -159,7 +165,7 @@ end
 -- ---------------------------------------------------------------- pages
 -- A page registers a builder; the builder fills the page frame once and the
 -- frame is shown/hidden from then on.
-function OM.RegisterPage(key, builder)
+function MtkAddon.RegisterPage(key, builder)
 	local old = pages[key]
 	if old and old.frame then
 		-- a ported page replaces a placeholder that was already built: hide
@@ -172,7 +178,7 @@ function OM.RegisterPage(key, builder)
 end
 
 local function Render(key)
-	if not OM.HasGuildAccess() then return end
+	if not MtkAddon.HasGuildAccess() then return end
 	if not pages[key] or (key == "officers" and not CanViewLeadership()) then key = "guide" end
 	if key == "kos" and not KosEnabled() then key = "recruit" end
 	local p = pages[key]
@@ -197,15 +203,15 @@ local function Render(key)
 			local ef = CreateFrame("Frame", nil, content)
 			ef:SetAllPoints(content)
 			local cardOk = pcall(function()
-				local head = OM.Label(ef, 16, key .. " failed to build", 0.72, 0.10, 0.10)
+				local head = MtkAddon.Label(ef, 16, key .. " failed to build", 0.72, 0.10, 0.10)
 				head:SetPoint("TOPLEFT", ef, "TOPLEFT", 24, -24)
-				local body = OM.Label(ef, 11, tostring(err), 0.72, 0.10, 0.10, "LEFT")
+				local body = MtkAddon.Label(ef, 11, tostring(err), 0.72, 0.10, 0.10, "LEFT")
 				body:SetPoint("TOPLEFT", ef, "TOPLEFT", 24, -56)
 				body:SetPoint("TOPRIGHT", ef, "TOPRIGHT", -24, -56)
 				body:SetJustifyH("LEFT")
 				body:SetWordWrap(true)
 			end)
-			OM.Say("|cffff3333" .. key .. " page error: " .. tostring(err) .. "|r")
+			MtkAddon.Say("|cffff3333" .. key .. " page error: " .. tostring(err) .. "|r")
 			if cardOk then p.frame = ef end
 		else
 			-- THE critical line: a successful build must store its frame, or
@@ -235,15 +241,15 @@ end
 -- Old shortcuts and saved page keys now select the canonical guild tabs.
 local guildTabs = { book = "blacklist", bank = "bank", stats = "stats", raid = "raidguide" }
 local requested
-function OM.Show(key)
-	if not OM.HasGuildAccess() then return end
+function MtkAddon.Show(key)
+	if not MtkAddon.HasGuildAccess() then return end
 	if guildTabs[key] then
-		if OM.UI and OM.UI.OpenGuildTab then return OM.UI.OpenGuildTab(guildTabs[key]) end
+		if MtkAddon.UI and MtkAddon.UI.OpenGuildTab then return MtkAddon.UI.OpenGuildTab(guildTabs[key]) end
 		return
 	end
-	if OM.UI and OM.UI.OpenGuildTab then
+	if MtkAddon.UI and MtkAddon.UI.OpenGuildTab then
 		requested = key or "guide"
-		local ok, err = pcall(OM.UI.OpenGuildTab, "mytikas")
+		local ok, err = pcall(MtkAddon.UI.OpenGuildTab, "mytikas")
 		requested = nil
 		if not ok then error(err, 0) end
 		return shell
@@ -253,7 +259,7 @@ function OM.Show(key)
 	return Render(key)
 end
 
-function OM.BuildMytikasView(panel)
+function MtkAddon.BuildMytikasView(panel)
 	BuildShell(panel)
 	local function Show()
 		Resize(panel)
@@ -278,15 +284,15 @@ end
 
 -- ---------------------------------------------------------------- guide page
 -- Start here: the guild window first, with the longer board rules one click away.
-OM.RegisterPage("guide", function(p)
-	local ink = OM.INK
-	local title = OM.Label(p, 16, "Start here", ink[1], ink[2], ink[3])
+MtkAddon.RegisterPage("guide", function(p)
+	local ink = MtkAddon.INK
+	local title = MtkAddon.Label(p, 16, "Start here", ink[1], ink[2], ink[3])
 	title:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -14)
-	local intro = OM.Button(p, "Guild window", 122, 26, "chip-on")
+	local intro = MtkAddon.Button(p, "Guild window", 122, 26, "chip-on")
 	intro:SetPoint("TOPLEFT", p, "TOPLEFT", 144, -10)
-	local details = OM.Button(p, "Recruit & KoS", 122, 26, "chip")
+	local details = MtkAddon.Button(p, "Recruit & KoS", 122, 26, "chip")
 	details:SetPoint("TOPLEFT", p, "TOPLEFT", 274, -10)
-	local dataLine = OM.Label(p, 11, "", ink[1], ink[2], ink[3], "RIGHT")
+	local dataLine = MtkAddon.Label(p, 11, "", ink[1], ink[2], ink[3], "RIGHT")
 	dataLine:SetPoint("TOPRIGHT", p, "TOPRIGHT", -16, -16)
 	local function UpdateData()
 		local total, live, perm = 0, 0, 0
@@ -396,12 +402,14 @@ OM.RegisterPage("guide", function(p)
 	for i = 1, 6 do
 		local x = (i % 2 == 1) and 16 or 552
 		local top = 46 + math.floor((i - 1) / 2) * 132
-		local card = OM.Card(p, x, -top, x - 568, -top - 122)
+		local card = MtkAddon.Card(p, x, -top, x - 568, -top - 122)
+		card.mytikasCardFill:SetAlpha(0.53)
 		local labels = {}
 		for j = 1, 6 do
 			local heading = j == 1
 			local y = heading and 9 or 32 + (j - 2) * 17
-			local line = OM.Label(card, heading and 13 or 10, "", ink[1], ink[2], ink[3], "LEFT", nil, heading)
+			local line = MtkAddon.Label(card, heading and 13 or 10, "", ink[1], ink[2], ink[3], "LEFT", nil, heading)
+			if heading then line:SetTextColor(0.996, 0.843, 0.549) end
 			line:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -y)
 			line:SetWidth(492)
 			line:SetWordWrap(false)
@@ -465,13 +473,13 @@ local function BuildMinimap()
 	b:RegisterForDrag("LeftButton")
 	UpdateMapPosition(b)
 	b:SetScript("OnClick", function(self, button)
-		if button == "RightButton" and OM.PostRandomAd then
-			OM.PostRandomAd()
+		if button == "RightButton" and MtkAddon.PostRandomAd then
+			MtkAddon.PostRandomAd()
 		else
-			OM.Show(MytikasDB and MytikasDB.lastTab or "guide")
+			MtkAddon.Show(MytikasDB and MytikasDB.lastTab or "guide")
 		end
 	end)
-	OM.Tip(b, "Mytikas",
+	MtkAddon.Tip(b, "Mytikas",
 		"Left click: the window. Right click: post a random ad.",
 		"Drag: move me anywhere - on the minimap or out past it.")
 	b:SetScript("OnDragStart", function(self)
@@ -508,7 +516,7 @@ mapFrame:RegisterEvent("PLAYER_LOGIN")
 mapFrame:SetScript("OnEvent", function(self, event)
 	if event == "PLAYER_LOGIN" then
 		BuildMinimap()
-		if minimapBtn and (not OM.HasGuildAccess() or (MytikasDB and MytikasDB.minimap == false)) then
+		if minimapBtn and (not MtkAddon.HasGuildAccess() or (MytikasDB and MytikasDB.minimap == false)) then
 			minimapBtn:Hide()
 		end
 	end
@@ -556,7 +564,7 @@ local function ShouldWrapCommand(key)
 		local alias = _G["SLASH_" .. key .. i]
 		if type(alias) ~= "string" then break end
 		local a = alias:lower()
-		if a:match("^/om") or a:match("^/kos") or a:match("^/mytikas") or a:match("^/oly") then
+		if a:match("^/om") or a:match("^/kos") or a:match("^/mytikas") or a:match("^/mtk") then
 			return true
 		end
 	end
@@ -592,14 +600,14 @@ end
 -- Blizzard's secure BattlegroundChatFilters prints before clearing its
 -- protected join/leave lists. Never replace AddMessage or global print.
 -- Only our own callers send formatted feedback through this buffer.
-function OM.HoldLocal(line)
+function MtkAddon.HoldLocal(line)
 	if commandDepth > 0 then return false end
 	RecordHidden(line)
 	return true
 end
 
 -- Version notices, login and private party warnings are always visible.
-function OM.SayDirect(msg)
+function MtkAddon.SayDirect(msg)
 	local frame = DEFAULT_CHAT_FRAME
 	if frame and frame.AddMessage then
 		pcall(frame.AddMessage, frame, "|cffffffffMytikas|r: " .. tostring(msg))
@@ -627,7 +635,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("Mytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.5.3" end
+	if type(v) ~= "string" or v == "" then v = "3.0.0" end
 	return v
 end
 
@@ -660,7 +668,7 @@ end
 local function AnnounceVersion(v)
 	if verTold[v] then return end
 	verTold[v] = true
-	OM.SayDirect("|cffffffffA newer version of Mytikas is available: " .. tostring(v)
+	MtkAddon.SayDirect("|cffffffffA newer version of Mytikas is available: " .. tostring(v)
 		.. " (you have " .. myVersion .. ").|r")
 end
 
@@ -678,7 +686,7 @@ local function ConfirmVersion(v)
 end
 
 local function SendVersion(msg, dist)
-	if not OM.HasGuildAccess() then return end
+	if not MtkAddon.HasGuildAccess() then return end
 	if type(C_ChatInfo) ~= "table" or type(C_ChatInfo.SendAddonMessage) ~= "function" then return end
 	pcall(C_ChatInfo.SendAddonMessage, VER_PREFIX, msg, dist)
 end
@@ -776,7 +784,7 @@ end
 
 -- Exported for the Guild window (Guild\Core and Guild\UI): the version a member was last
 -- seen running, from this client's OMVER sweep. nil when we have heard nothing from them.
-OM.MemberVersionOf = function(name)
+MtkAddon.MemberVersionOf = function(name)
 	local full = type(name) == "string" and name ~= "" and SweepKey(name) or nil
 	if not full then return nil end
 	local v = sweepSeen[full] or memberVersion[full]
@@ -840,16 +848,16 @@ end
 
 local function StartSweep()
 	if not CanViewLeadership() then
-		OM.Say("the Leadership tab is for the guild master, Valar and Maiar only")
+		MtkAddon.Say("the Leadership tab is for the guild master, Valar and Maiar only")
 		return false
 	end
 	if type(IsInGuild) ~= "function" or not IsInGuild() then
-		OM.Say("you are not in a guild")
+		MtkAddon.Say("you are not in a guild")
 		return false
 	end
 	local now = VerNow()
 	if now < sweepCooldownUntil then
-		OM.Say("install check ready again in " .. math.ceil(sweepCooldownUntil - now) .. " seconds")
+		MtkAddon.Say("install check ready again in " .. math.ceil(sweepCooldownUntil - now) .. " seconds")
 		return false
 	end
 	sweepCooldownUntil = now + 60
@@ -860,7 +868,7 @@ local function StartSweep()
 	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
 		pcall(C_Timer.After, SWEEP_WINDOW, FinishSweep)
 	end
-	OM.Say("install check running - online guildmates have " .. SWEEP_WINDOW .. " seconds to answer")
+	MtkAddon.Say("install check running - online guildmates have " .. SWEEP_WINDOW .. " seconds to answer")
 	return true
 end
 
@@ -911,7 +919,7 @@ local function RecordCredit(memberKey, recruiter)
 end
 
 local function CreditInvite(name, byName, broadcast)
-	if not OM.HasGuildAccess() then return end
+	if not MtkAddon.HasGuildAccess() then return end
 	local key = SweepKey(name)
 	if not key then return false end
 	local by = byName
@@ -1292,33 +1300,33 @@ local function TrackEnabled()
 end
 
 local function SendOFA(msg)
-	if not OM.HasGuildAccess() or not TrackEnabled() then return end
+	if not MtkAddon.HasGuildAccess() or not TrackEnabled() then return end
 	if type(C_ChatInfo) ~= "table" or type(C_ChatInfo.SendAddonMessage) ~= "function" then return end
 	pcall(C_ChatInfo.SendAddonMessage, OFA_PREFIX, msg, "GUILD")
 end
 
 local function ValidTrackMap(map)
-	return not OM.IsSecret(map) and type(map) == "number" and map >= 1 and map <= 9999999 and map % 1 == 0
+	return not MtkAddon.IsSecret(map) and type(map) == "number" and map >= 1 and map <= 9999999 and map % 1 == 0
 end
 
 local function ValidTrackPosition(map, x, y)
-	return ValidTrackMap(map) and type(x) == "number" and type(y) == "number" and OM.MapPins.ValidPoint(x, y)
+	return ValidTrackMap(map) and type(x) == "number" and type(y) == "number" and MtkAddon.MapPins.ValidPoint(x, y)
 end
 
 -- Both wire formats carry zone fractions and a UI map ID. UnitPosition
 -- returns world coordinates and elevation, so let HereBeDragons convert them.
 local function OwnPosition()
-	local map = OM.Try(C_Map and C_Map.GetBestMapForUnit, "player")
-	if OM.IsSecret(map) then return end
+	local map = MtkAddon.Try(C_Map and C_Map.GetBestMapForUnit, "player")
+	if MtkAddon.IsSecret(map) then return end
 	if map then
 		if not ValidTrackMap(map) then return end
-		local pos = OM.Try(C_Map.GetPlayerMapPosition, map, "player")
-		if OM.IsRestricted(pos) then return end
+		local pos = MtkAddon.Try(C_Map.GetPlayerMapPosition, map, "player")
+		if MtkAddon.IsRestricted(pos) then return end
 		if pos then
 			local x, y
-			if type(pos.GetXY) == "function" then x, y = OM.Try(pos.GetXY, pos)
+			if type(pos.GetXY) == "function" then x, y = MtkAddon.Try(pos.GetXY, pos)
 			else x, y = pos.x, pos.y end
-			if OM.AnySecret(x, y) then return end
+			if MtkAddon.AnySecret(x, y) then return end
 			if ValidTrackPosition(map, x, y) then return x, y, map end
 		end
 	end
@@ -1329,7 +1337,7 @@ local function OwnPosition()
 end
 
 local function TrackTick()
-	if not OM.HasGuildAccess() then return end
+	if not MtkAddon.HasGuildAccess() then return end
 	if not TrackEnabled() then return end
 	if type(IsInInstance) == "function" and IsInInstance() then
 		-- indoors the position API gives instance coords: tell the
@@ -1338,7 +1346,7 @@ local function TrackTick()
 		lastSentPos = nil
 		return
 	end
-	local x, y, mapID = OM.Try(OwnPosition)
+	local x, y, mapID = MtkAddon.Try(OwnPosition)
 	if not x or not TrackEnabled() then return end
 	local now = VerNow()
 	local moved = not lastSentPos or lastSentPos.map ~= mapID
@@ -1364,28 +1372,28 @@ local function TrackTick()
 end
 
 local function TrackCommand(arg)
-	if not OM.HasGuildAccess() then return end
+	if not MtkAddon.HasGuildAccess() then return end
 	arg = tostring(arg or ""):lower()
 	MytikasDB = MytikasDB or {}
 	if arg == "on" then
 		MytikasDB.trackSharing = true
 		lastSentPos, lastSentAt = nil, -9999
 		TrackTick()
-		OM.Say("live locations ON - guildmates with the addon can see you on the map")
+		MtkAddon.Say("live locations ON - guildmates with the addon can see you on the map")
 	elseif arg == "off" then
 		if TrackEnabled() and not OneForAllLoaded() then SendOFA("X") end
 		MytikasDB.trackSharing = false
-		OM.Say("live locations OFF")
+		MtkAddon.Say("live locations OFF")
 	else
 		local n = 0
 		local now = VerNow()
 		for _, t in pairs(tracked) do if now - (t.at or 0) < 90 then n = n + 1 end end
-		OM.Say("live locations " .. (TrackEnabled() and "ON" or "OFF") .. " - tracking " .. n .. " guildmate(s) nearby now; /mytikas track on|off")
+		MtkAddon.Say("live locations " .. (TrackEnabled() and "ON" or "OFF") .. " - tracking " .. n .. " guildmate(s) nearby now; /mytikas track on|off")
 	end
 end
 
 local function RecordTracked(sender, mapID, x, y, src, cls, lvl)
-	if not OM.HasGuildAccess() or not ValidTrackPosition(mapID, x, y) then return end
+	if not MtkAddon.HasGuildAccess() or not ValidTrackPosition(mapID, x, y) then return end
 	local key = SweepKey(sender)
 	if not key then return end
 	-- Forever can echo our own position as First-Realm or First Surname.
@@ -1420,7 +1428,7 @@ end
 -- OneForAll MapGuild wire format (their prefix, our code): P = position
 -- (x/y are 0..10000), I = inside an instance, X = gone/stopped.
 local function OnOFAPosition(msg, sender)
-	if not OM.HasGuildAccess() or type(msg) ~= "string" then return end
+	if not MtkAddon.HasGuildAccess() or type(msg) ~= "string" then return end
 	local kind = msg:sub(1, 1)
 	local rest = msg:sub(3)
 	if kind == "X" then
@@ -1443,7 +1451,7 @@ end
 
 -- OpenMap wire format: L1 = sharing (map, x, y 0..1, class, level), L0 = stopped.
 local function OnOpenMapPosition(msg, sender)
-	if not OM.HasGuildAccess() or type(msg) ~= "string" then return end
+	if not MtkAddon.HasGuildAccess() or type(msg) ~= "string" then return end
 	if msg:sub(1, 2) == "L0" then
 		local key = SweepKey(sender)
 		if key then tracked[key] = nil trackDirty = true end
@@ -1509,14 +1517,14 @@ local function TrackDrawSig(gamepad)
 end
 
 local function RefreshTrackPins()
-	if not OM.HasGuildAccess() then
+	if not MtkAddon.HasGuildAccess() then
 		for key in pairs(tracked) do tracked[key] = nil end
 	end
 	-- Share the callable LibStub lookup and gamepad restrictions with KoS.
 	-- These helpers are available even when the KoS board is disabled.
-	local pins = OM.MapPins.Pins()
+	local pins = MtkAddon.MapPins.Pins()
 	if not pins then return end
-	local gamepad = OM.MapPins.GamepadUI()
+	local gamepad = MtkAddon.MapPins.GamepadUI()
 	local sigAt, expireAt = TrackDrawSig(gamepad)
 	local nowS = VerNow()
 	if not trackDirty and sigAt == trackDrawnSig and nowS < expireAt then return end
@@ -1545,7 +1553,7 @@ local function RefreshTrackPins()
 			pair.world.entry, pair.mini.entry = t, t
 			if not gamepad then
 				local ok, added = pcall(pins.AddWorldMapIconMap, pins, TrackPins, pair.world,
-					t.map, t.x, t.y, OM.MapPins.showFlag)
+					t.map, t.x, t.y, MtkAddon.MapPins.showFlag)
 				if not ok or added == false then trackDirty = true end
 			end
 			local ok, added = pcall(pins.AddMinimapIconMap, pins, TrackPins, pair.mini,
@@ -1578,8 +1586,8 @@ local function OnVersionMessage(prefix, msg, dist, sender)
 	end
 	-- Older clients send a second, deliberately low query during install checks.
 	if dist == "GUILD" and (kind == "V" or (kind == "Q" and v ~= "0.0.1"))
-		and OM.Roster and OM.Roster.NoteVersion and OM.HasGuildAccess() then
-		OM.Roster.NoteVersion(sender, v)
+		and MtkAddon.Roster and MtkAddon.Roster.NoteVersion and MtkAddon.HasGuildAccess() then
+		MtkAddon.Roster.NoteVersion(sender, v)
 	end
 	OnVersionReport(v, sender, dist)
 	if kind == "V" then
@@ -1608,7 +1616,7 @@ local function StartVersionCheck()
 	if type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then return end
 	pcall(C_Timer.After, 8, function()
 		if VersionEnabled() then
-			OM.SayDirect("|cffffffffMytikas " .. myVersion .. " loaded.|r")
+			MtkAddon.SayDirect("|cffffffffMytikas " .. myVersion .. " loaded.|r")
 		end
 		local p = MytikasDB.pendingNewVersion
 		MytikasDB.pendingNewVersion = nil
@@ -1622,14 +1630,14 @@ local function VersionCommand(arg)
 	arg = tostring(arg or ""):lower()
 	if arg == "off" then
 		MytikasDB.versionNotice = false
-		OM.Say("new-version notice OFF")
+		MtkAddon.Say("new-version notice OFF")
 	elseif arg == "on" then
 		MytikasDB.versionNotice = true
-		OM.Say("new-version notice ON")
+		MtkAddon.Say("new-version notice ON")
 	elseif arg == "sweep" or arg == "check" then
 		StartSweep()
 	else
-		OM.Say("version " .. myVersion .. "; newest seen: " .. (verLastSeen or "none")
+		MtkAddon.Say("version " .. myVersion .. "; newest seen: " .. (verLastSeen or "none")
 			.. "; notice " .. (VersionEnabled() and "ON" or "OFF"))
 		AskVersion()
 	end
@@ -1659,13 +1667,13 @@ MytikasVersion = {
 }
 
 -- ---- the officers' page (guild master, Valar and Maiar only) -----------------------
-OM.RegisterPage("officers", function(p)
-	local ink, sub = OM.INK, OM.SUB
+MtkAddon.RegisterPage("officers", function(p)
+	local ink, sub = MtkAddon.INK, MtkAddon.SUB
 
-	local title = OM.Label(p, 16, "Leadership", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	local title = MtkAddon.Label(p, 16, "Leadership", ink[1], ink[2], ink[3], "LEFT", nil, true)
 	title:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -16)
 
-	local intro = OM.Label(p, 11,
+	local intro = MtkAddon.Label(p, 11,
 		"The check lists online guildmates who haven’t replied after 10 seconds. " ..
 		"They may still be loading or have the addon disabled.",
 		sub[1], sub[2], sub[3], "LEFT")
@@ -1673,12 +1681,12 @@ OM.RegisterPage("officers", function(p)
 	intro:SetWidth(512)
 	intro:SetWordWrap(true)
 
-	local runBtn = OM.Button(p, "Run install check", 196, 28, "primary")
+	local runBtn = MtkAddon.Button(p, "Run install check", 196, 28, "primary")
 	runBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -100)
 	runBtn:SetScript("OnClick", function() StartSweep() end)
-	OM.Tip(runBtn, "Run install check", "Pings every online guildmate's addon. The list only ever shows on this screen.")
+	MtkAddon.Tip(runBtn, "Run install check", "Pings every online guildmate's addon. The list only ever shows on this screen.")
 
-	local status = OM.Label(p, 11, "", ink[1], ink[2], ink[3])
+	local status = MtkAddon.Label(p, 11, "", ink[1], ink[2], ink[3])
 	status:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -140)
 
 
@@ -1695,11 +1703,11 @@ OM.RegisterPage("officers", function(p)
 		"A record was found in the ashes of a burned camp above the ridge. It lists three members without Mytikas. Tonight the world opens. Only the ones meant to see the peak will look up — and find you down there. Ascend.",
 	}
 	local msgIndex = 1
-	local msgLabel = OM.Label(p, 11, "", sub[1], sub[2], sub[3])
+	local msgLabel = MtkAddon.Label(p, 11, "", sub[1], sub[2], sub[3])
 	msgLabel:SetPoint("TOPLEFT", p, "TOPLEFT", 560, -16)
 
-	local msgCard = OM.CardButton(p, 560, -40, -16, -120)
-	local msgCardLabel = OM.Label(msgCard, 11, MSG_POOL[1], ink[1], ink[2], ink[3], "LEFT")
+	local msgCard = MtkAddon.CardButton(p, 560, -40, -16, -120)
+	local msgCardLabel = MtkAddon.Label(msgCard, 11, MSG_POOL[1], ink[1], ink[2], ink[3], "LEFT")
 	msgCardLabel:SetPoint("TOPLEFT", msgCard, "TOPLEFT", 10, -8)
 	msgCardLabel:SetPoint("TOPRIGHT", msgCard, "TOPRIGHT", -10, -8)
 	msgCardLabel:SetWordWrap(true)
@@ -1708,27 +1716,27 @@ OM.RegisterPage("officers", function(p)
 		msgLabel:SetText(string.format("Guild message (%d of %d) - click the poster for the next one:", msgIndex, #MSG_POOL))
 	end
 	msgCard:SetScript("OnClick", function() msgIndex = msgIndex % #MSG_POOL + 1 refreshMsg() end)
-	OM.Tip(msgCard, "Guild messages", "Click to look at the next message. Post to guild chat sends the one showing.")
+	MtkAddon.Tip(msgCard, "Guild messages", "Click to look at the next message. Post to guild chat sends the one showing.")
 
-	local prevBtn = OM.Button(p, "Previous", 90, 24, "ghost")
+	local prevBtn = MtkAddon.Button(p, "Previous", 90, 24, "ghost")
 	prevBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 560, -132)
 	prevBtn:SetScript("OnClick", function() msgIndex = (msgIndex - 2) % #MSG_POOL + 1 refreshMsg() end)
 
-	local nextBtn = OM.Button(p, "Next message", 110, 24, "ghost")
+	local nextBtn = MtkAddon.Button(p, "Next message", 110, 24, "ghost")
 	nextBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 658, -132)
 	nextBtn:SetScript("OnClick", function() msgIndex = msgIndex % #MSG_POOL + 1 refreshMsg() end)
 
-	local postBtn = OM.Button(p, "Post to guild chat", 170, 24, "primary")
+	local postBtn = MtkAddon.Button(p, "Post to guild chat", 170, 24, "primary")
 	postBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 776, -132)
 	postBtn:SetScript("OnClick", function()
 		if not IsOfficer() then return end
 		local msg = MSG_POOL[msgIndex]
 		if type(SendChatMessage) == "function" then pcall(SendChatMessage, msg, "GUILD") end
 	end)
-	OM.Tip(postBtn, "Post to guild chat", "Sends the message above to /g.")
+	MtkAddon.Tip(postBtn, "Post to guild chat", "Sends the message above to /g.")
 
 	-- Align the last button with the poster's right edge.
-	local recPostBtn = OM.Button(p, "Post recruiters", 118, 24, "ghost")
+	local recPostBtn = MtkAddon.Button(p, "Post recruiters", 118, 24, "ghost")
 	recPostBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 954, -132)
 	recPostBtn:SetScript("OnClick", function()
 		if not IsOfficer() then return end
@@ -1762,10 +1770,10 @@ OM.RegisterPage("officers", function(p)
 		msg = msg .. table.concat(parts, " · ")
 		if type(SendChatMessage) == "function" then pcall(SendChatMessage, msg, "GUILD") end
 	end)
-	OM.Tip(recPostBtn, "Post recruiters", "Posts the top recruiters this month to /g as one message.")
+	MtkAddon.Tip(recPostBtn, "Post recruiters", "Posts the top recruiters this month to /g as one message.")
 	refreshMsg()
 
-	local missHeader = OM.Label(p, 11, "Install check (scroll for more):", sub[1], sub[2], sub[3])
+	local missHeader = MtkAddon.Label(p, 11, "Install check (scroll for more):", sub[1], sub[2], sub[3])
 	missHeader:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -164)
 
 	local function MakeScrollBox(x)
@@ -1774,8 +1782,8 @@ OM.RegisterPage("officers", function(p)
 		back:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", x - 576, 16)
 		local fill = back:CreateTexture(nil, "BACKGROUND", nil, 0)
 		fill:SetAllPoints(back)
-		fill:SetColorTexture(OM.CARD[1], OM.CARD[2], OM.CARD[3], 1)
-		OM.HairEdges(back, OM.HAIR, 2)
+		fill:SetColorTexture(MtkAddon.CARD[1], MtkAddon.CARD[2], MtkAddon.CARD[3], 1)
+		MtkAddon.HairEdges(back, MtkAddon.HAIR, 2)
 		local sf = CreateFrame("ScrollFrame", nil, back)
 		sf:SetPoint("TOPLEFT", back, "TOPLEFT", 6, -6)
 		sf:SetPoint("BOTTOMRIGHT", back, "BOTTOMRIGHT", -6, 6)
@@ -1795,7 +1803,7 @@ OM.RegisterPage("officers", function(p)
 		return sf, child
 	end
 
-	local recruiterTitle = OM.Label(p, 11, "Recruiter credits this month", sub[1], sub[2], sub[3])
+	local recruiterTitle = MtkAddon.Label(p, 11, "Recruiter credits this month", sub[1], sub[2], sub[3])
 	recruiterTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 560, -164)
 	local missScroll, missChild = MakeScrollBox(16)
 	local recScroll, recChild = MakeScrollBox(560)
@@ -1851,7 +1859,7 @@ OM.RegisterPage("officers", function(p)
 		end)
 		local recY = 0
 		local function addRecRow(text, colour)
-			local line = OM.Label(recChild, 11, text, colour[1], colour[2], colour[3])
+			local line = MtkAddon.Label(recChild, 11, text, colour[1], colour[2], colour[3])
 			line:SetPoint("TOPLEFT", recChild, "TOPLEFT", 0, -recY)
 			recRows[#recRows + 1] = line
 			recY = recY + 18
@@ -1894,7 +1902,7 @@ OM.RegisterPage("officers", function(p)
 			#rep.missing, outdated, rep.checked, when, myVersion))
 		local y = 0
 		local function addRow(text, colour)
-			local line = OM.Label(listFrame, 11, text, colour[1], colour[2], colour[3])
+			local line = MtkAddon.Label(listFrame, 11, text, colour[1], colour[2], colour[3])
 			line:SetPoint("TOPLEFT", listFrame, "TOPLEFT", 0, -y)
 			rows[#rows + 1] = line
 			y = y + 18
@@ -1932,38 +1940,38 @@ do
 		local full = tostring(msg or ""):lower()
 		local cmd = full:match("^%s*(%S*)") or ""
 		if cmd == "recruit" or cmd == "om" then
-			OM.Show("recruit")
+			MtkAddon.Show("recruit")
 		elseif cmd == "kos" or cmd == "board" then
-			OM.Show("kos")
+			MtkAddon.Show("kos")
 		elseif cmd == "raid" then
-			OM.Show("raid")
+			MtkAddon.Show("raid")
 		elseif cmd == "guide" then
-			OM.Show("guide")
+			MtkAddon.Show("guide")
 		elseif cmd == "book" or cmd == "bog" or cmd == "dickheads" then
-			OM.Show("book")
+			MtkAddon.Show("book")
 		elseif cmd == "stats" or cmd == "bank" then
-			OM.Show(cmd)
+			MtkAddon.Show(cmd)
 		elseif cmd == "officers" or cmd == "installcheck" then
-			if CanViewLeadership() then OM.Show("officers") else OM.Say("the Leadership tab is for the guild master, Valar and Maiar only") end
+			if CanViewLeadership() then MtkAddon.Show("officers") else MtkAddon.Say("the Leadership tab is for the guild master, Valar and Maiar only") end
 		elseif cmd == "track" then
 			TrackCommand(full:match("^%s*%S+%s+(%S*)") or "")
 		elseif cmd == "version" or cmd == "ver" then
 			VersionCommand(full:match("^%s*%S+%s+(%S*)") or "")
 		elseif cmd == "dragons" then
-			if type(OM.RankDragons) == "table" and type(OM.RankDragons.Command) == "function" then
-				OM.RankDragons.Command(full:match("^%s*%S+%s+(.*)$") or "")
+			if type(MtkAddon.RankDragons) == "table" and type(MtkAddon.RankDragons.Command) == "function" then
+				MtkAddon.RankDragons.Command(full:match("^%s*%S+%s+(.*)$") or "")
 			else
-				OM.Say("rank dragons are not loaded - restart the game")
+				MtkAddon.Say("rank dragons are not loaded - restart the game")
 			end
 		elseif cmd == "hidden" or cmd == "chat" then
-			OM.Say("hidden Mytikas addon messages (oldest first):")
+			MtkAddon.Say("hidden Mytikas addon messages (oldest first):")
 			if #hiddenChat == 0 then
-				OM.Say("(none)")
+				MtkAddon.Say("(none)")
 			else
-				for i = 1, #hiddenChat do OM.Say(hiddenChat[i]) end
+				for i = 1, #hiddenChat do MtkAddon.Say(hiddenChat[i]) end
 			end
 		else
-			OM.Show(MytikasDB and MytikasDB.lastTab or "guide")
+			MtkAddon.Show(MytikasDB and MytikasDB.lastTab or "guide")
 		end
 	end
 end
@@ -1989,7 +1997,7 @@ parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 		MytikasDB = MytikasDB or {}
 	end
 	if event == "PLAYER_GUILD_UPDATE" or event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
-		local member = OM.HasGuildAccess()
+		local member = MtkAddon.HasGuildAccess()
 		if minimapBtn then
 			if member and (not MytikasDB or MytikasDB.minimap ~= false) then minimapBtn:Show() else minimapBtn:Hide() end
 		end
@@ -2003,10 +2011,10 @@ parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 			elseif active == "officers" and not CanViewLeadership() then Render("guide")
 			else Navigation(active) end
 		end
-		if OM.UI and OM.UI.CheckMembership then OM.UI.CheckMembership() end
+		if MtkAddon.UI and MtkAddon.UI.CheckMembership then MtkAddon.UI.CheckMembership() end
 	end
 	if event == "CHAT_MSG_ADDON" then
-		if not OM.HasGuildAccess() then return end
+		if not MtkAddon.HasGuildAccess() then return end
 		if a1 == OFA_PREFIX then
 			pcall(OnOFAPosition, a2, a4)
 		elseif a1 == OPENMAP_PREFIX then

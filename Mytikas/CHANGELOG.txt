@@ -1,3 +1,12 @@
+Mytikas 3.0.0 for WoW Forever 1.60.1
+
+- New Mytikas crest, banner and First Light artwork, with a navy and gold interface and Inter fonts.
+- All 62 recruitment ads have been rewritten to welcome new members. Your custom ads and raid ad toggle are unchanged.
+- Fixed a minimap marker that could show a distant KoS sighting at a previous marker's position.
+- Both participating guilds can use the addon during the merger. Guild window records stay under each guild's own name. Leadership permissions are unchanged.
+
+Exit WoW, replace the Mytikas addon folder and restart the game fully for the new art and fonts. Keep your WTF folder and saved settings. Disable standalone GuildY if installed.
+
 Mytikas 2.5.3 for WoW Forever 1.60.1
 
 - Members: click Note or Officer Note to sort either way. Blank notes stay last.
@@ -136,7 +145,7 @@ Mytikas 2.3.7 for WoW Forever 1.60.1
 
 Mytikas 2.3.6 for WoW Forever 1.60.1
 
-- Only characters in Olympus Mytikas can open the addon. J opens the
+- Only characters in participating guilds can open the addon. J opens the
   standard Blizzard window on guildless alts and in other guilds.
 - Leadership requires the current character to be guild master or Valar.
 - Leaving the guild or losing rank closes restricted views. Existing

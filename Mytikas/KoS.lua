@@ -1,4 +1,4 @@
-local OM = _G.Mytikas   -- the framework table from Whitepaper.lua
+local MtkAddon = _G.Mytikas   -- the framework table from Whitepaper.lua
 -- Kill on Sight (KoS) - a guild kill list with bounties owed on trust.
 --
 -- THE RULE THIS ADDON ENFORCES
@@ -2942,7 +2942,10 @@ function MapLib.Refresh()
 					a.mini.icon:SetVertexColor(1, 1, 1, 1)
 				end
 				a.world:Show()
-				a.mini:Show()
+				-- Pooled pins can retain a previous zone's anchor. Only HereBeDragons
+				-- may show the minimap pin after checking map and range.
+				a.mini:Hide()
+				a.mini:ClearAllPoints()
 				local wok, wadded = false, false
 				if not gamepad then
 					wok, wadded = pcall(pins.AddWorldMapIconMap, pins, MapLib, a.world, map,
@@ -4707,18 +4710,18 @@ local function ShowWelcome(force)
 	-- approved, and /kos notice reopens it any time
 	if MytikasDB == nil then MytikasDB = {} end
 	if not force and MytikasDB.welcomeShown then return end
-	local f = OM.Window("MytikasWelcome", 560, 640, "DIALOG")
-	OM.Header(f, "Kill on Sight - read this once", "FIRST RUN - HOW IT WORKS", OM.LOGO_ART)
+	local f = MtkAddon.Window("MytikasWelcome", 560, 640, "DIALOG")
+	MtkAddon.Header(f, "Kill on Sight - read this once", "FIRST RUN - HOW IT WORKS", MtkAddon.LOGO_ART)
 
-	local warn = OM.Label(f, 13,
+	local warn = MtkAddon.Label(f, 13,
 		"HEY. DONT YOU DARE SKIP THIS WITHOUT READING IT. DONT BE A MORON.",
-		OM.LIVE[1], OM.LIVE[2], OM.LIVE[3], "CENTER", nil, true)
+		MtkAddon.LIVE[1], MtkAddon.LIVE[2], MtkAddon.LIVE[3], "CENTER", nil, true)
 	warn:SetPoint("TOPLEFT", f, "TOPLEFT", 24, -96)
 	warn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, -96)
 	warn:SetWordWrap(true)
 
-	local card = OM.Card(f, 24, -130, -24, -(130 + 380))
-	local body = OM.Label(card, 11, "", OM.INK[1], OM.INK[2], OM.INK[3])
+	local card = MtkAddon.Card(f, 24, -130, -24, -(130 + 380))
+	local body = MtkAddon.Label(card, 11, "", MtkAddon.INK[1], MtkAddon.INK[2], MtkAddon.INK[3])
 	body:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -12)
 	body:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -16, 12)
 	body:SetJustifyH("LEFT")
@@ -4740,13 +4743,13 @@ local function ShowWelcome(force)
 		"7. DELETES: only the guild master or Valar deletes. A delete is\n" ..
 		"   final. Add the name again by hand to bring it back.")
 
-	local okBtn = OM.Button(f, "I have read this - open the guild window", 300, 34, "primary")
+	local okBtn = MtkAddon.Button(f, "I have read this - open the guild window", 300, 34, "primary")
 	okBtn:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 24, 24)
 	okBtn:SetScript("OnClick", function()
 		MytikasDB.welcomeShown = true
 		f:Hide()
 	end)
-	OM.Tip(okBtn, "Got it", "Closes this notice. /kos notice brings it back any time.")
+	MtkAddon.Tip(okBtn, "Got it", "Closes this notice. /kos notice brings it back any time.")
 	f:Show()
 end
 
@@ -5911,11 +5914,11 @@ ns.db = function() return DB() end
 -- ===========================================================================
 
 local function Toggle(force)
-    OM.Show("kos")
+    MtkAddon.Show("kos")
 end
 ns.Toggle = Toggle
 
-OM.RegisterPage("kos", function(pf)
+MtkAddon.RegisterPage("kos", function(pf)
     local wide = (tonumber(pf:GetWidth()) or 0) >= 1087
     local function column(x)
         if not wide then return pf end
@@ -5936,7 +5939,7 @@ OM.RegisterPage("kos", function(pf)
     ui.ledgerOffset = 0
     ui.ledgerOrder = nil
 
-    local ink, sub, soft, hair = OM.INK, OM.SUB, OM.SOFT, OM.HAIR
+    local ink, sub, soft, hair = MtkAddon.INK, MtkAddon.SUB, MtkAddon.SOFT, MtkAddon.HAIR
     local function ink3() return ink[1], ink[2], ink[3] end
     local function grey3() return sub[1], sub[2], sub[3] end
 
@@ -5944,7 +5947,7 @@ OM.RegisterPage("kos", function(pf)
     local views = {}
 
     ---------------------------------------------------------------- board view
-    local boardCard = OM.Card(left, 24, -60, -24, wide and -396 or -360)
+    local boardCard = MtkAddon.Card(left, 24, -60, -24, wide and -396 or -360)
     views.board = boardCard
     local heads = { "ENEMY", "BOUNTY", "KILLS", "STATE" }
     -- one clean line per row: ENEMY is wide, BOUNTY only ever holds "-", "KILL"
@@ -5953,7 +5956,7 @@ OM.RegisterPage("kos", function(pf)
     -- into the next column or onto the row below.
     local hx = { 16, 210, 300 }   -- card-relative, matching the row labels (row x=10 + 6/200/290)
     for i = 1, 4 do
-        local h = OM.Label(boardCard, 11, heads[i], sub[1], sub[2], sub[3])
+        local h = MtkAddon.Label(boardCard, 11, heads[i], sub[1], sub[2], sub[3])
         if i == 4 then
             -- the STATE header sits at the card's right edge, above the
             -- right-anchored row states
@@ -5992,12 +5995,12 @@ OM.RegisterPage("kos", function(pf)
             label:SetWordWrap(false)   -- one line, never two
             return label
         end
-        row.name = cell(OM.Label(row, 12, "", 1, 1, 1), 6, 190)
-        row.reward = cell(OM.Label(row, 12, "", 1, 1, 1), 200, 84)
-        row.kills = cell(OM.Label(row, 12, "", 1, 1, 1), 290, 44)
+        row.name = cell(MtkAddon.Label(row, 12, "", 1, 1, 1), 6, 190)
+        row.reward = cell(MtkAddon.Label(row, 12, "", 1, 1, 1), 200, 84)
+        row.kills = cell(MtkAddon.Label(row, 12, "", 1, 1, 1), 290, 44)
         -- right-anchored: long states ("in prize pool lvl60") can never touch
         -- the card border - the text grows inward, still on a single line
-        row.state = OM.Label(row, 10, "", 1, 1, 1)
+        row.state = MtkAddon.Label(row, 10, "", 1, 1, 1)
         row.state:SetPoint("RIGHT", row, "RIGHT", -6, 0)
         row.state:SetJustifyH("RIGHT")
         row.state:SetWidth(146)
@@ -6005,20 +6008,20 @@ OM.RegisterPage("kos", function(pf)
         ui.rows[i] = row
     end
 
-    ui.spot = OM.Label(boardCard, 10, "LAST KNOWN LOCATION: select an enemy above",
+    ui.spot = MtkAddon.Label(boardCard, 10, "LAST KNOWN LOCATION: select an enemy above",
         ink[1], ink[2], ink[3])
     ui.spot:SetPoint("BOTTOMLEFT", boardCard, "BOTTOMLEFT", 16, 34)
     ui.spot:SetWidth(430)
 
-    local prevBtn = OM.Button(boardCard, "<", 26, 20, "ghost")
+    local prevBtn = MtkAddon.Button(boardCard, "<", 26, 20, "ghost")
     prevBtn:SetPoint("BOTTOMLEFT", boardCard, "BOTTOMLEFT", 10, 6)
     prevBtn:SetScript("OnClick", function()
         if ui.offset > 0 then ui.offset = math.max(0, ui.offset - ROWS) end
         refresh()
     end)
-    local pageLabel = OM.Label(boardCard, 10, "", sub[1], sub[2], sub[3])
+    local pageLabel = MtkAddon.Label(boardCard, 10, "", sub[1], sub[2], sub[3])
     pageLabel:SetPoint("BOTTOM", boardCard, "BOTTOM", 0, 10)
-    local nextBtn = OM.Button(boardCard, ">", 26, 20, "ghost")
+    local nextBtn = MtkAddon.Button(boardCard, ">", 26, 20, "ghost")
     nextBtn:SetPoint("BOTTOMRIGHT", boardCard, "BOTTOMRIGHT", -10, 6)
     nextBtn:SetScript("OnClick", function()
         local list = SortedEntries()
@@ -6028,15 +6031,15 @@ OM.RegisterPage("kos", function(pf)
     ui.pageLabel = pageLabel
 
     ---------------------------------------------------------------- feed view data
-    local feedCard = OM.Card(right, 24, wide and -22 or -372, -24, wide and -162 or -512)
+    local feedCard = MtkAddon.Card(right, 24, wide and -22 or -372, -24, wide and -162 or -512)
     views.feed = feedCard
-    ui.feedTitle = OM.Label(feedCard, 11, "", ink[1], ink[2], ink[3])
+    ui.feedTitle = MtkAddon.Label(feedCard, 11, "", ink[1], ink[2], ink[3])
     ui.feedTitle:SetPoint("TOPLEFT", feedCard, "TOPLEFT", 16, -6)
-    local syncNote = OM.Label(feedCard, 10, "", sub[1], sub[2], sub[3])
+    local syncNote = MtkAddon.Label(feedCard, 10, "", sub[1], sub[2], sub[3])
     syncNote:SetPoint("BOTTOMLEFT", feedCard, "BOTTOMLEFT", 16, 5)
-    local recoveryNote = OM.Label(feedCard, 10, "", sub[1], sub[2], sub[3])
+    local recoveryNote = MtkAddon.Label(feedCard, 10, "", sub[1], sub[2], sub[3])
     recoveryNote:SetPoint("BOTTOMRIGHT", feedCard, "BOTTOMRIGHT", -12, 5)
-    local mineBtn = OM.Button(feedCard, "Mine", 46, 18, "ghost")
+    local mineBtn = MtkAddon.Button(feedCard, "Mine", 46, 18, "ghost")
     mineBtn:SetPoint("TOPRIGHT", feedCard, "TOPRIGHT", -10, -4)
     mineBtn:SetScript("OnClick", function()
         ui.mineOnly = not ui.mineOnly
@@ -6044,8 +6047,8 @@ OM.RegisterPage("kos", function(pf)
         mineBtn:SetText(ui.mineOnly and "All" or "Mine")
         refresh()
     end)
-    local older = OM.Button(feedCard, "Older", 52, 18, "ghost")
-    local newer = OM.Button(feedCard, "Newer", 52, 18, "ghost")
+    local older = MtkAddon.Button(feedCard, "Older", 52, 18, "ghost")
+    local newer = MtkAddon.Button(feedCard, "Newer", 52, 18, "ghost")
     older:SetPoint("RIGHT", mineBtn, "LEFT", -4, 0)
     newer:SetPoint("RIGHT", older, "LEFT", -4, 0)
     older:SetScript("OnClick", function()
@@ -6067,46 +6070,46 @@ OM.RegisterPage("kos", function(pf)
             if wide and ui.tab ~= "board" then ui.chips.board:GetScript("OnClick")() end
             ns.SelectKiller(row.death)
         end)
-        row.killer = OM.Label(row, 11, "", 1, 1, 1)
+        row.killer = MtkAddon.Label(row, 11, "", 1, 1, 1)
         row.killer:SetPoint("LEFT", row, "LEFT", 4, 0)
         row.killer:SetWidth(180) row.killer:SetJustifyH("LEFT") row.killer:SetWordWrap(false)
-        row.victim = OM.Label(row, 11, "", 1, 1, 1)
+        row.victim = MtkAddon.Label(row, 11, "", 1, 1, 1)
         row.victim:SetPoint("LEFT", row, "LEFT", 190, 0)
         row.victim:SetWidth(84) row.victim:SetJustifyH("LEFT") row.victim:SetWordWrap(false)
-        row.when = OM.Label(row, 11, "", 1, 1, 1)
+        row.when = MtkAddon.Label(row, 11, "", 1, 1, 1)
         row.when:SetPoint("LEFT", row, "LEFT", 280, 0)
         row.when:SetWidth(74) row.when:SetJustifyH("LEFT") row.when:SetWordWrap(false)
-        row.bounty = OM.Label(row, 11, "", 1, 1, 1)
+        row.bounty = MtkAddon.Label(row, 11, "", 1, 1, 1)
         row.bounty:SetPoint("LEFT", row, "LEFT", 360, 0)
         row.bounty:SetWidth(126) row.bounty:SetJustifyH("LEFT") row.bounty:SetWordWrap(false)
         ui.deaths[i] = row
     end
 
     ---------------------------------------------------------------- detail view
-    local detailCard = OM.Card(right, 24, wide and -174 or -524, -24, wide and -322 or -620)
+    local detailCard = MtkAddon.Card(right, 24, wide and -174 or -524, -24, wide and -322 or -620)
     views.detail = detailCard
-    ui.killerLine = OM.Label(detailCard, 11, "", ink[1], ink[2], ink[3])
+    ui.killerLine = MtkAddon.Label(detailCard, 11, "", ink[1], ink[2], ink[3])
     ui.killerLine:SetPoint("TOPLEFT", detailCard, "TOPLEFT", 16, -8)
     ui.killerLine:SetWidth(344)
     ui.killerLine:SetWordWrap(false)
-    ui.detail = OM.Label(detailCard, 11, "select an enemy on the board", sub[1], sub[2], sub[3])
+    ui.detail = MtkAddon.Label(detailCard, 11, "select an enemy on the board", sub[1], sub[2], sub[3])
     ui.detail:SetPoint("TOPLEFT", detailCard, "TOPLEFT", 16, -24)
     ui.detail:SetWidth(330)
     ui.detail:SetWordWrap(true)
-    local swapBtn = OM.Button(detailCard, "Ask layer invite", 130, 24, "ghost")
+    local swapBtn = MtkAddon.Button(detailCard, "Ask layer invite", 130, 24, "ghost")
     swapBtn:SetPoint("TOPRIGHT", detailCard, "TOPRIGHT", -10, -10)
     swapBtn:SetScript("OnClick", function()
         local e = ui.tab == "ledger" and Store().entries[ui.ledgerSel] or ui.selected
         if e and ns.SwapToLayer then ns.SwapToLayer(e) end
     end)
-    OM.Tip(swapBtn, "Ask layer invite",
+    MtkAddon.Tip(swapBtn, "Ask layer invite",
         "Hidden-whispers the person who set the bounty (like LayerSwap): their addon invites you straight onto their layer.")
 
     ---------------------------------------------------------------- ledger view
-    local ledgerCard = OM.Card(left, 24, -60, -24, wide and -396 or -520)
+    local ledgerCard = MtkAddon.Card(left, 24, -60, -24, wide and -396 or -520)
     views.ledger = ledgerCard
     -- empty state: a bare white card reads as broken, so say why it is empty
-    ui.ledgerEmpty = OM.Label(ledgerCard, 12, "Nothing owed - every bounty is settled.",
+    ui.ledgerEmpty = MtkAddon.Label(ledgerCard, 12, "Nothing owed - every bounty is settled.",
         ink[1], ink[2], ink[3], "CENTER")
     ui.ledgerEmpty:SetPoint("CENTER", ledgerCard, "CENTER", 0, 26)
     ui.ledgerEmpty:SetWidth(440)
@@ -6127,30 +6130,30 @@ OM.RegisterPage("kos", function(pf)
                 if wide then refresh() else ui.refreshLedger() end
             end
         end)
-        row.who = OM.Label(row, 11, "", ink[1], ink[2], ink[3])
+        row.who = MtkAddon.Label(row, 11, "", ink[1], ink[2], ink[3])
         row.who:SetPoint("LEFT", row, "LEFT", 4, 0) row.who:SetWidth(120) row.who:SetJustifyH("LEFT")
-        row.gold = OM.Label(row, 11, "", ink[1], ink[2], ink[3])
+        row.gold = MtkAddon.Label(row, 11, "", ink[1], ink[2], ink[3])
         row.gold:SetPoint("LEFT", row, "LEFT", 128, 0) row.gold:SetWidth(50) row.gold:SetJustifyH("LEFT")
-        row.target = OM.Label(row, 11, "", sub[1], sub[2], sub[3])
+        row.target = MtkAddon.Label(row, 11, "", sub[1], sub[2], sub[3])
         row.target:SetPoint("LEFT", row, "LEFT", 182, 0) row.target:SetWidth(110) row.target:SetJustifyH("LEFT")
-        row.when = OM.Label(row, 11, "", sub[1], sub[2], sub[3])
+        row.when = MtkAddon.Label(row, 11, "", sub[1], sub[2], sub[3])
         row.when:SetPoint("LEFT", row, "LEFT", 296, 0) row.when:SetWidth(60) row.when:SetJustifyH("LEFT")
-        row.status = OM.Label(row, 11, "", ink[1], ink[2], ink[3])
+        row.status = MtkAddon.Label(row, 11, "", ink[1], ink[2], ink[3])
         row.status:SetPoint("LEFT", row, "LEFT", 360, 0) row.status:SetWidth(110) row.status:SetJustifyH("LEFT")
         for _, label in ipairs({row.who, row.gold, row.target, row.when, row.status}) do label:SetWordWrap(false) end
         ui.ledgerRows[i] = row
     end
-    ui.ledgerTotal = OM.Label(ledgerCard, 10, "", ink[1], ink[2], ink[3])
+    ui.ledgerTotal = MtkAddon.Label(ledgerCard, 10, "", ink[1], ink[2], ink[3])
     -- clear of the pager buttons: the totals line used to touch the "<" box
     ui.ledgerTotal:SetPoint("BOTTOMLEFT", ledgerCard, "BOTTOMLEFT", 16, 34)
     -- the pager 1.2.0 had: 14 rows per page, like the board
-    local ledgerPrev = OM.Button(ledgerCard, "<", 26, 20, "ghost")
+    local ledgerPrev = MtkAddon.Button(ledgerCard, "<", 26, 20, "ghost")
     ledgerPrev:SetPoint("BOTTOMLEFT", ledgerCard, "BOTTOMLEFT", 10, 6)
     ledgerPrev:SetScript("OnClick", function()
         ui.ledgerOffset = math.max(0, ui.ledgerOffset - 14)
         refresh()
     end)
-    local ledgerNext = OM.Button(ledgerCard, ">", 26, 20, "ghost")
+    local ledgerNext = MtkAddon.Button(ledgerCard, ">", 26, 20, "ghost")
     ledgerNext:SetPoint("BOTTOMRIGHT", ledgerCard, "BOTTOMRIGHT", -10, 6)
     ledgerNext:SetScript("OnClick", function()
         ui.ledgerOffset = ui.ledgerOffset + 14
@@ -6158,17 +6161,17 @@ OM.RegisterPage("kos", function(pf)
     end)
 
     ---------------------------------------------------------------- hunters view
-    local hunterCard = OM.Card(left, 24, -60, -24, wide and -396 or -520)
+    local hunterCard = MtkAddon.Card(left, 24, -60, -24, wide and -396 or -520)
     views.hunters = hunterCard
-    ui.hunterTitle = OM.Label(hunterCard, 12, "", ink[1], ink[2], ink[3], "LEFT", nil, true)
+    ui.hunterTitle = MtkAddon.Label(hunterCard, 12, "", ink[1], ink[2], ink[3], "LEFT", nil, true)
     ui.hunterTitle:SetPoint("TOPLEFT", hunterCard, "TOPLEFT", 16, -8)
     -- the empty month: a centred message plus a one-line explainer, instead of
     -- one lonely label in the card's top-left corner
-    ui.hunterEmpty = OM.Label(hunterCard, 12, "the pool waits for the first kill",
+    ui.hunterEmpty = MtkAddon.Label(hunterCard, 12, "the pool waits for the first kill",
         ink[1], ink[2], ink[3], "CENTER")
     ui.hunterEmpty:SetPoint("CENTER", hunterCard, "CENTER", 0, 12)
     ui.hunterEmpty:SetWidth(440)
-    ui.hunterEmptySub = OM.Label(hunterCard, 10,
+    ui.hunterEmptySub = MtkAddon.Label(hunterCard, 10,
         "Kill anyone with a live bounty this month - the hunter with the most kills takes the whole pool.",
         sub[1], sub[2], sub[3], "CENTER")
     ui.hunterEmptySub:SetPoint("TOP", ui.hunterEmpty, "BOTTOM", 0, -6)
@@ -6180,24 +6183,24 @@ OM.RegisterPage("kos", function(pf)
         local row = CreateFrame("Frame", nil, hunterCard)
         row:SetSize(492, 20)
         row:SetPoint("TOPLEFT", hunterCard, "TOPLEFT", 10, -(38 + (i - 1) * 22))
-        row.rank = OM.Label(row, 11, "", 1, 1, 1)
+        row.rank = MtkAddon.Label(row, 11, "", 1, 1, 1)
         row.rank:SetPoint("LEFT", row, "LEFT", 4, 0) row.rank:SetWidth(40) row.rank:SetJustifyH("LEFT")
-        row.who = OM.Label(row, 11, "", 1, 1, 1)
+        row.who = MtkAddon.Label(row, 11, "", 1, 1, 1)
         row.who:SetPoint("LEFT", row, "LEFT", 50, 0) row.who:SetWidth(140) row.who:SetJustifyH("LEFT")
-        row.count = OM.Label(row, 11, "", 1, 1, 1)
+        row.count = MtkAddon.Label(row, 11, "", 1, 1, 1)
         row.count:SetPoint("LEFT", row, "LEFT", 196, 0) row.count:SetWidth(150) row.count:SetJustifyH("LEFT")
-        row.credit = OM.Label(row, 11, "", 1, 1, 1)
+        row.credit = MtkAddon.Label(row, 11, "", 1, 1, 1)
         row.credit:SetPoint("LEFT", row, "LEFT", 356, 0) row.credit:SetWidth(126) row.credit:SetJustifyH("LEFT")
         ui.hunterRows[i] = row
     end
 
     ---------------------------------------------------------------- permanent view
-    local permCard = OM.Card(left, 24, -60, -24, wide and -396 or -520)
+    local permCard = MtkAddon.Card(left, 24, -60, -24, wide and -396 or -520)
     views.perm = permCard
     -- header: the raw name list needs one line of context
-    local permHead = OM.Label(permCard, 12, "Permanent kill orders", ink[1], ink[2], ink[3])
+    local permHead = MtkAddon.Label(permCard, 12, "Permanent kill orders", ink[1], ink[2], ink[3])
     permHead:SetPoint("TOPLEFT", permCard, "TOPLEFT", 16, -8)
-    local permSub = OM.Label(permCard, 10, "These names stay on the board until a GM deletes them.",
+    local permSub = MtkAddon.Label(permCard, 10, "These names stay on the board until a GM deletes them.",
         sub[1], sub[2], sub[3])
     permSub:SetPoint("TOPLEFT", permCard, "TOPLEFT", 16, -26)
     ui.kosRows = {}
@@ -6205,16 +6208,16 @@ OM.RegisterPage("kos", function(pf)
         local row = CreateFrame("Frame", nil, permCard)
         row:SetSize(492, 16)
         row:SetPoint("TOPLEFT", permCard, "TOPLEFT", 10, -(46 + (i - 1) * 16))
-        row.name = OM.Label(row, 11, "", 1, 1, 1)
+        row.name = MtkAddon.Label(row, 11, "", 1, 1, 1)
         row.name:SetPoint("LEFT", row, "LEFT", 4, 0)
         row.name:SetWidth(200) row.name:SetJustifyH("LEFT") row.name:SetWordWrap(false)
         ui.kosRows[i] = row
     end
     -- the input sits right under the list: a label, the box, the two buttons
-    local addLabel = OM.Label(permCard, 10, "Add a name (first and last name)",
+    local addLabel = MtkAddon.Label(permCard, 10, "Add a name (first and last name)",
         sub[1], sub[2], sub[3])
     addLabel:SetPoint("TOPLEFT", permCard, "TOPLEFT", 16, -(46 + 10 * 16 + 2))
-    local addBox = OM.Card(permCard, 10, -(46 + 10 * 16 + 20), -10, -(46 + 10 * 16 + 20 + 34))
+    local addBox = MtkAddon.Card(permCard, 10, -(46 + 10 * 16 + 20), -10, -(46 + 10 * 16 + 20 + 34))
     local eb = CreateFrame("EditBox", nil, addBox)
     eb:SetPoint("TOPLEFT", addBox, "TOPLEFT", 14, -8)
     eb:SetPoint("BOTTOMRIGHT", addBox, "BOTTOMRIGHT", -14, 8)
@@ -6222,7 +6225,7 @@ OM.RegisterPage("kos", function(pf)
     eb:SetTextColor(ink[1], ink[2], ink[3])
     eb:SetJustifyH("LEFT")
     eb:SetAutoFocus(false)
-    local addBtn = OM.Button(permCard, "Add name", 140, 26, "primary")
+    local addBtn = MtkAddon.Button(permCard, "Add name", 140, 26, "primary")
     addBtn:SetPoint("TOPLEFT", permCard, "TOPLEFT", 10, -(46 + 10 * 16 + 62))
     addBtn:SetWidth(140) addBtn:SetHeight(26)
     addBtn:SetScript("OnClick", function()
@@ -6233,11 +6236,11 @@ OM.RegisterPage("kos", function(pf)
             refresh()
         end
     end)
-    local postBtn = OM.Button(permCard, "Post list to guild", 140, 26, "ghost")
+    local postBtn = MtkAddon.Button(permCard, "Post list to guild", 140, 26, "ghost")
     postBtn:SetPoint("TOPLEFT", addBtn, "TOPRIGHT", 8, 0)
     postBtn:SetWidth(140) postBtn:SetHeight(26)
     postBtn:SetScript("OnClick", function() if ns.PostPermanent then ns.PostPermanent() end end)
-    OM.Tip(postBtn, "Post list", "Posts the whole permanent list into guild chat in one line.")
+    MtkAddon.Tip(postBtn, "Post list", "Posts the whole permanent list into guild chat in one line.")
 
     ---------------------------------------------------------------- chips
     local chipDefs = {
@@ -6250,10 +6253,10 @@ OM.RegisterPage("kos", function(pf)
     local cx = 24
     for i = 1, #chipDefs do
         local key = chipDefs[i][1]
-        local c = OM.Button(left, chipDefs[i][2], 122, 26, key == ui.tab and "chip-on" or "chip")
+        local c = MtkAddon.Button(left, chipDefs[i][2], 122, 26, key == ui.tab and "chip-on" or "chip")
         c:SetPoint("TOPLEFT", left, "TOPLEFT", cx, -22)
         c:SetWidth(122) c:SetHeight(26)
-        OM.Tip(c, chipDefs[i][2], key == "board" and "The bounty board and the death feed."
+        MtkAddon.Tip(c, chipDefs[i][2], key == "board" and "The bounty board and the death feed."
             or key == "hunters" and "The monthly prize pool standings."
             or key == "ledger" and "Who owes what to the bank. Click a player, then Start refund, Delete or Mark paid act on them."
             or "The standing kill orders, added by hand.")
@@ -6350,12 +6353,12 @@ OM.RegisterPage("kos", function(pf)
         local firstRow = i <= 4
         local w = firstRow and 122 or ((512 - 16) / 3)
         local pitch = firstRow and 130 or (w + 8)
-        local btn = OM.Button(right, a[1], w, 30, i == 1 and "primary" or "ghost")
+        local btn = MtkAddon.Button(right, a[1], w, 30, i == 1 and "primary" or "ghost")
         btn:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", ax, ay)
         -- this client sometimes drops SetSize: the width is pinned explicitly
         btn:SetWidth(w) btn:SetHeight(30)
         btn:SetScript("OnClick", a[2])
-        OM.Tip(btn, a[1], a[3])
+        MtkAddon.Tip(btn, a[1], a[3])
         ui.actionBtns = ui.actionBtns or {}
         ui.actionBtns[i] = btn
         if i == 4 then ax, ay = 24, wide and 12 or 68 else ax = ax + pitch end
@@ -6367,10 +6370,10 @@ OM.RegisterPage("kos", function(pf)
     footLine:SetHeight(1)
     footLine:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 24, 33)
     footLine:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", -24, 33)
-    local owed = OM.Label(left, 10, "", sub[1], sub[2], sub[3], "LEFT")
+    local owed = MtkAddon.Label(left, 10, "", sub[1], sub[2], sub[3], "LEFT")
     owed:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 24, 3)
     ui.owedLine = owed
-    local totals = OM.Label(left, 10, "", ink[1], ink[2], ink[3], "LEFT", nil, true)
+    local totals = MtkAddon.Label(left, 10, "", ink[1], ink[2], ink[3], "LEFT", nil, true)
     totals:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 24, 19)
     ui.totals = totals
 
@@ -6745,7 +6748,7 @@ OM.RegisterPage("kos", function(pf)
     pf:SetScript("OnShow", function()
         local okr2, errr2 = pcall(refresh)
         if not okr2 then
-            OM.Say("|cffff3333kos page refresh error: " .. tostring(errr2) .. "|r")
+            MtkAddon.Say("|cffff3333kos page refresh error: " .. tostring(errr2) .. "|r")
             ui.totals:SetText("refresh error: " .. tostring(errr2))
         end
     end)
@@ -6753,7 +6756,7 @@ OM.RegisterPage("kos", function(pf)
     -- the page summary line, where a screenshot can see it
     local okr, errr = pcall(refresh)
     if not okr then
-        OM.Say("|cffff3333kos page refresh error: " .. tostring(errr) .. "|r")
+        MtkAddon.Say("|cffff3333kos page refresh error: " .. tostring(errr) .. "|r")
     ui.totals:SetText("refresh error: " .. tostring(errr))
     end
 end)
