@@ -1,6 +1,6 @@
-Mytikas 3.2.0 for WoW Forever 1.60.1
+Mytikas 3.1.3 for WoW Forever 1.60.1
 
-- All players need 3.2.0 for Summit Roll. New bets use whole Mana Biscuits (MB). Old results retain their original gold amounts.
+- All players need 3.1.3 for Summit Roll. New bets use whole Mana Biscuits (MB). Old results retain their original gold amounts.
 - Right-click a guildmate in Members or guild chat and choose Invite Summit Roll. The guest sees the host, rules and bet in a Join Table / Decline popup, even before opening Gaming.
 - Open table and Find tables request a partner-guild /who lookup. Only verified players can exchange table requests. Group up or use targeted /who if results are incomplete.
 

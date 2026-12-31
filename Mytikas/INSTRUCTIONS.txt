@@ -87,7 +87,7 @@ GAMING (Summit Roll)
 --------------------
 - Open J > Gaming or type /mytikas gaming. Access stays guild-locked:
   during the merger, members of Mytikas and Olympus Mytikas can play.
-  Everyone needs 3.2.0. Older versions use incompatible gold bets.
+  Everyone needs 3.1.3. Older versions use incompatible gold bets.
 - Modes: Practice (private, against a bot), Duel (2 players), Table
   (2-40 players) or Teams (4-40, even number, Gold vs Navy sides).
   Tables seat up to 40 players; use Next seats to page through them.
@@ -255,7 +255,7 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Mytikas 3.2.0
+- Mytikas 3.1.3
 
 MEMBERS AND MEMBER HISTORY
 Click Note or Officer Note to reverse alphabetical order. Blanks stay last.
