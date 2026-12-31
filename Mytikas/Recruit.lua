@@ -734,6 +734,7 @@ SlashCmdList["MYTIKASOM"] = function(msg2)
 	if not MtkAddon.HasGuildAccess() then return false end
 	local cmd, rest = tostring(msg2 or ""):match("^%s*(%S*)%s*(.-)%s*$")
 	if cmd:lower() == "raid" then return MtkAddon.Show("raid") end
+	if cmd:lower() == "gaming" then return MtkAddon.Show("gaming") end
 	if cmd == "invite" or cmd == "ginvite" then
 		local inv = MtkAddon.Invite
 		if not inv then return end

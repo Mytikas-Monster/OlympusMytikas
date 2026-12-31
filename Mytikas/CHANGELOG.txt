@@ -1,3 +1,14 @@
+Mytikas 3.1.0 for WoW Forever 1.60.1
+
+- J > Gaming or /mytikas gaming opens Summit Roll. Practice privately against a bot, or host a Duel, Table or Teams game. Access stays guild-locked: during the merger, members of Mytikas and Olympus Mytikas can play.
+- Tables and Teams seat up to 40 players, with seat paging in the list. The rules menu describes every rule: Classic, Two Lives, Elimination, Cursed 7, High Roller, Hot Potato, Avalanche and Sudden Death (Table only).
+- Gold bets: the host sets a stake per player before opening (0 = free) and guests confirm it before joining; the table shows the pot. Payment is manual by WoW trade - the addon never moves gold. Staked Duels offer Double or nothing after round 1; both players must agree.
+- New Records panel: Roll log, Rivals standings with head-to-head and streaks, and Results with filters, match details and a local Mark paid note. The newest 50 multiplayer matches are stored on your computer. Practice games don't count.
+- Any table can be watched. Spectators see everything but cannot roll, bet, or have results recorded for them.
+- The host's addon generates all rolls - no Blizzard rolls, chat posts, party, raid or shared layer required. Click Sync for missed updates. Tables work cross-zone and cross-layer; the other guild is found via group members or /who.
+- Game messages use the MtkSummit2 prefix: everyone at a table needs 3.1.0 and older versions cannot interoperate.
+- The tab row fits the window minimum size. Hosts can move or remove guests, invite by name or target and shuffle seats.
+
 Mytikas 3.0.1 for WoW Forever 1.60.1
 
 - KoS pins now update when you see a listed enemy on a nameplate, target them or mouse over them. These observations stay local.
