@@ -1,3 +1,12 @@
+Mytikas 3.1.4 for WoW Forever 1.60.1
+
+- Right-click a portrait or a name in chat, guild chat or Members. Summit Roll no longer runs Who searches or opens the Who window.
+
+- Invite before setup from a player menu, the party / raid window or Gaming. Both merger guilds can play. All players and spectators need 3.1.4.
+- Change settings and Mana Biscuits between games without losing seats. Every seated guest confirms changes before play.
+- Climb rolls upward toward a losing target. Classic remains available. New rolls appear at the bottom of the log.
+- Spectators now have a visible list. Cross-guild invitations wait for independent membership checks on both clients.
+
 Mytikas 3.1.3 for WoW Forever 1.60.1
 
 - All players need 3.1.3 for Summit Roll. New bets use whole Mana Biscuits (MB). Old results retain their original gold amounts.
