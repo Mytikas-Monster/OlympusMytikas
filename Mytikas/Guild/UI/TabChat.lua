@@ -174,6 +174,13 @@ function UI.ChatPane(chatBox, opts)
     if member and button == "RightButton" then
       UI.MemberMenu(member)
       return
+    elseif name and button=="RightButton" and ns.Summit.Allowed() and not ns.Names.Same(name,ns.PlayerName()) then
+      local invite=ns.Summit.RosterInvite(name) or ns.Summit.QuickInvite(name)
+      W.OpenMenu(UI.CursorAnchor(),{
+        {text="Invite Summit Roll",onClick=invite},
+        {text=ns.L.WHISPER,onClick=function() UI.Whisper(name) end},
+      },210)
+      return
     elseif member and not IsShiftKeyDown() then
       UI.ShowMember(member)
       return

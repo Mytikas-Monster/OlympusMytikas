@@ -114,7 +114,7 @@ function S.Records(right, history, shown)
   local rules = button(rule,138,function()
     rule = ({["All rules"]="Classic", Classic="Cursed 7", ["Cursed 7"]="High Roller",
       ["High Roller"]="Hot Potato", ["Hot Potato"]="Avalanche", Avalanche="Sudden Death",
-      ["Sudden Death"]="Two Lives", ["Two Lives"]="Elimination", Elimination="All rules"})[rule]
+      ["Sudden Death"]="Two Lives", ["Two Lives"]="Elimination", Elimination="Climb", Climb="All rules"})[rule]
     page = 1
     refresh()
   end)
@@ -208,7 +208,7 @@ function S.Records(right, history, shown)
     exit:SetText(detail and "Back to list" or "All rivals")
     opponent:SetText("")
     nextSeats:SetShown(detail~=nil and #detail.players>8)
-    logTitle:SetText(log and "Latest rolls   /   newest first" or "")
+    logTitle:SetText(log and "Latest rolls   /   newest at bottom" or "")
     title:SetShown(not log)
     summary:SetShown(not log)
     totals:SetShown(not log)
@@ -263,7 +263,7 @@ function S.Records(right, history, shown)
     empty:SetText(#data>0 and "" or log and "Rolls will appear here."
       or #history==0 and "Finish a multiplayer match to begin." or "No matching games.")
     for i,row in ipairs(rows) do
-      local item = i<=size and data[offset+i] or nil
+      local item = i<=size and data[log and size-i+1 or offset+i] or nil
       row:SetShown(item ~= nil)
       row.item = list and item or nil
       row:EnableMouse(row.item ~= nil)
@@ -273,8 +273,8 @@ function S.Records(right, history, shown)
         local name, score, ink
         if log then
           name = shown(item.name)
-          score = item.value.." / "..item.cap
-          ink = item.value == 1 and "accent" or "muted"
+          score = item.value.." / "..(game.rule=="Climb" and game.start or item.cap)
+          ink = item.value == (game.rule=="Climb" and game.start or 1) and "accent" or "muted"
         elseif detail then
           local seat=offset+i
           local side = detail.mode == "Teams" and (item.side or (seat%2==1 and "Gold" or "Navy"))
