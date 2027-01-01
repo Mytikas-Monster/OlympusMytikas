@@ -119,18 +119,30 @@ local function highRoll(g,value)
   end
 end
 
+-- cap counts the remaining outcomes. Climb removes low outcomes after every roll.
+function S.Range(g)
+  if g.rule=="Climb" then return g.start-g.cap+1,g.start end
+  return 1,g.cap
+end
+
+function S.Random(g)
+  local low=S.Range(g)
+  return low-1+math.random(g.cap)
+end
+
 function S.Play(g,name,value,low,high)
-  if g.winner or low ~= 1 or high ~= g.cap or type(value) ~= "number"
-      or value%1 ~= 0 or value < 1 or value > high then return false end
+  local minimum,maximum=S.Range(g)
+  if g.winner or low ~= minimum or high ~= maximum or type(value) ~= "number"
+      or value%1 ~= 0 or value < low or value > high then return false end
   local p = g.players[g.turn]
   if Names.Key(name) ~= p.key then return false end
   p.last = value
   g.rolls = g.rolls+1
-  table.insert(g.log,1,{name=p.name, value=value, cap=high, fuse=g.fuse})
+  table.insert(g.log,1,{name=p.name, value=value, cap=g.cap, fuse=g.fuse})
   if #g.log > 10 then table.remove(g.log) end
   if g.rule == "High Roller" then highRoll(g,value); return true end
   if g.fuse then g.fuse = g.fuse-1 end
-  if value == 1 or (g.rule == "Cursed 7" and value == 7) or g.fuse == 0 then
+  if value == (g.rule=="Climb" and g.start or 1) or (g.rule == "Cursed 7" and value == 7) or g.fuse == 0 then
     p.hp = p.hp-1
     g.cap = g.start
     if g.fuse then g.fuse = 6 end
@@ -146,6 +158,8 @@ function S.Play(g,name,value,low,high)
       end
     end
     if not multiple then g.winner = side; return true end
+  elseif g.rule=="Climb" then
+    g.cap=g.start-value
   elseif g.rule == "Avalanche" then
     g.cap = math.min(value, math.max(2,math.floor(high/2)))
   elseif not g.fuse then

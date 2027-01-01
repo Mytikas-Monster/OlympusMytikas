@@ -87,11 +87,20 @@ GAMING (Summit Roll)
 --------------------
 - Open J > Gaming or type /mytikas gaming. Access stays guild-locked:
   during the merger, members of Mytikas and Olympus Mytikas can play.
-  Everyone needs 3.1.3. Older versions use incompatible gold bets.
+  Everyone needs 3.1.4, including spectators.
+- Right-click a player's portrait or name in chat, guild chat or
+  Members and choose Invite Summit Roll before setup to
+  open a free Table lobby. Or open Party / raid and click a player.
+  Spectators shows everyone watching. New rolls appear at the bottom.
+- Hosts can edit settings before or after a match. Enter whole Mana
+  Biscuits per player, then click Set bet or press Enter. Each change
+  requires all seated guests to confirm or leave. Bets lock during play.
 - Modes: Practice (private, against a bot), Duel (2 players), Table
   (2-40 players) or Teams (4-40, even number, Gold vs Navy sides).
   Tables seat up to 40 players; use Next seats to page through them.
 - Pick a rule from the rules menu; every rule has a description:
+  Climb (default): each roll must beat the previous one. Hitting
+  the target costs a life and resets the range.
   Classic: your roll sets the next ceiling, a 1 costs a life.
   Two Lives: Classic with two lives. Elimination: Classic with one
   life, the Table-mode label for it. Cursed 7: a 1 or a 7 costs a
@@ -116,15 +125,10 @@ GAMING (Summit Roll)
   tables. A staked table shows its stake; confirm it before joining.
   Any table can also be watched: spectators see everything but
   cannot roll, bet, or have results recorded for them.
-- Open table and Find tables check the other guild with /who. Wait
-  a few seconds. If the client limits results, join the same party or
-  raid, stay grouped and use Find tables. Zones and layers can differ.
-- Manual fallback without a group: both players open Gaming and use /who
-  to find each other. Narrow each search to a single result. The host
-  opens the table and clicks Check /who first. The guest clicks Find
-  via /who, then the host's row. Repeat for each cross-guild guest.
-  Who checks expire after five minutes. If play pauses, both players
-  repeat /who, click Check /who, then Sync. Stay grouped to avoid this.
+- No automatic Who searches. For cross-guild games, both clients need
+  to verify membership. Target each other nearby or join the same
+  party or raid. Stay grouped across zones and layers. If play
+  pauses, group up and click Sync.
 - Hidden guild messages and addon whispers sync turns and results.
   Click Sync if you miss an update.
 - Click Roll on your turn. The host's addon generates random results
@@ -255,7 +259,7 @@ NOTES
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
 
-- Mytikas 3.1.3
+- Mytikas 3.1.4
 
 MEMBERS AND MEMBER HISTORY
 Click Note or Officer Note to reverse alphabetical order. Blanks stay last.

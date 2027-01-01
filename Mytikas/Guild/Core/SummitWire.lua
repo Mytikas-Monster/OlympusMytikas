@@ -3,7 +3,7 @@ local _, ns = ...
 local S = ns.Summit
 local modes = {D="Duel", T="Table", M="Teams"}
 local rules = {C="Classic", A="Avalanche", S="Sudden Death", H="High Roller",
-  P="Hot Potato", X="Cursed 7"}
+  P="Hot Potato", X="Cursed 7", U="Climb"}
 local caps = {100, 1000, 10000}
 local function code(list, value)
   for k,v in pairs(list) do if v == value then return k end end
@@ -165,7 +165,7 @@ local function decode(text, member)
   for i,p in ipairs(g.players) do
     local data = field()
     local hp, value = integer(data:sub(1,1),0,g.lives), integer(data:sub(2),0,g.start)
-    local fatal = value == 1 or (r == "X" and value == 7)
+    local fatal = value == (r=="U" and g.start or 1) or (r == "X" and value == 7)
     if not hp or not value or (hp == 0 and not fatal and r ~= "P")
         or (value == 0 and hp ~= g.lives) or (fatal and hp == g.lives)
         or (r == "S" and hp ~= (fatal and 0 or g.lives)) then return end
@@ -184,7 +184,7 @@ local function decode(text, member)
   -- Only the oldest cap is independent. Read oldest first, restoring the
   -- newest-first display log without running turns or changing player hp.
   local count = math.min(10,g.rolls)
-  if count > 0 then g.cap = integer(field(),2,g.start) end
+  if count > 0 then g.cap = integer(field(),r=="U" and 1 or 2,g.start) end
   if not g.cap or (g.rolls <= 10 and g.cap ~= g.start) then return end
   if count > 0 and r == "P" then
     g.fuse = integer(field(),1,6)
@@ -193,12 +193,14 @@ local function decode(text, member)
   local lost, previous, actor = {}, {}, nil
   local seats, cursor, hit = {}, {}, {}
   for i=count,1,-1 do
-    local seat,value = readRoll(field(),n,g.cap)
+    local low,high=S.Range(g)
+    local seat,value = readRoll(field(),n,high)
+    if not value or value<low then return end
     local p = g.players[seat]
     if not p or not value or (actor and actor.side == p.side) then return end
     seats[i] = seat
     if g.rolls <= 10 and i == count and seat ~= g.first then return end
-    hit[i] = value == 1 or (r == "X" and value == 7) or g.fuse == 1
+    hit[i] = value == (r=="U" and g.start or 1) or (r == "X" and value == 7) or g.fuse == 1
     if g.winner and i == 1 and (seat ~= g.turn or not hit[i]) then return end
     actor, last[seat] = p, value
     g.log[i] = {name=p.name, value=value, cap=g.cap, fuse=g.fuse}
@@ -209,6 +211,8 @@ local function decode(text, member)
       if g.fuse then g.fuse = 6 end
     elseif g.fuse then
       g.fuse = g.fuse-1
+    elseif r=="U" then
+      g.cap=g.start-value
     elseif g.rule == "Avalanche" then
       g.cap = math.min(value, math.max(2,math.floor(g.cap/2)))
     else

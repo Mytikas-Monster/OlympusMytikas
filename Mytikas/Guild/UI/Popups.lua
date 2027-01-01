@@ -514,29 +514,40 @@ end
 
 local function SummitAction(m)
   if not m or not m.fullName or ns.Names.Same(m.fullName, ns.PlayerName()) then return end
-  if not m.online then return function() ns.Summit.Notify("This player is offline.") end end
   local invite, reason = ns.Summit.RosterInvite(m.fullName)
   if invite then return invite end
-  return function() ns.Summit.Notify(reason or "Host a table in Gaming first, then right-click the player to invite.") end
+  if m.online == false then return function() ns.Summit.Notify("This player is offline.") end end
+  if reason then return function() ns.Summit.Notify(reason) end end
+  return ns.Summit.QuickInvite(m.fullName)
 end
 
 -- Chat and community menus may split Forever surnames from the given name.
 local function MenuMember(context)
-  if type(context)~="table" or ns.AnySecret(context.guid,context.name,context.surname,context.server,context.unit) then return end
-  local m=context.guid and ns.Roster.FindByGuid(context.guid)
+  if type(context)~="table" or ns.AnySecret(context.guid,context.playerGUID,context.name,context.fullName,
+      context.surname,context.server,context.unit,context.isSelf,context.isOffline) then return end
+  if context.isSelf or context.isOffline then return end
+  local guid=context.guid or context.playerGUID
+  local m=guid and ns.Roster.FindByGuid(guid)
   if m then return m end
-  if type(context.unit)=="string" then
-    m=ns.Roster.Find(ns.Names.FromUnit(UnitName(context.unit)))
-    if m then return m end
+  if type(context.unit)=="string" and context.unit~="" then
+    local player=ns.Try(rawget(_G,"UnitIsPlayer"),context.unit)
+    if ns.IsSecret(player) or player==false then return end
+    local first,last=UnitName(context.unit)
+    if ns.AnySecret(first,last) then return end
+    local full=ns.Names.FromUnit(first,last)
+    if full~="" then
+      ns.Summit.ObservePortrait(context.unit)
+      return ns.Roster.Find(full),full
+    end
   end
-  if type(context.name)~="string" then return end
-  local name=context.name
+  local name=context.fullName or context.name
+  if type(name)~="string" or name=="" then return end
   local last=context.surname or context.server
+  if not context.surname and last and last==ns.Try(rawget(_G,"GetRealmName")) then last=nil end
   if type(last)=="string" and last~="" and not name:find("[ %-]") then
-    m=ns.Roster.Find(ns.Names.FromUnit(name,last))
-    if m then return m end
+    name=ns.Names.FromUnit(name,last)
   end
-  return ns.Roster.Find(name)
+  return ns.Roster.Find(name),name
 end
 
 -- Context menu for a roster member (right click anywhere). Officers get one step up and one step down,
@@ -575,21 +586,22 @@ function UI.MemberMenu(m, anchor)
   W.OpenMenu(anchor or UI.CursorAnchor(), items, 210)
 end
 
--- A right-click on a member in Guildy opens Blizzard's guild member menu, not Guildy's (UI/Notes.lua:
--- the secure pick button right-clicks the member's row in Blizzard's list). Guildy's own entries that
--- must stay reachable go into that menu (Blizzard's Menu.ModifyMenu).
+-- Extend the existing Blizzard portrait and chat menus. Members and the
+-- addon's chat pane use UI.MemberMenu directly.
 function UI.HookMemberMenu()
   local menu = rawget(_G, "Menu")
   if not (menu and menu.ModifyMenu) then return end
   local function addInvite(_,root,context)
     if ns.GamepadUI() or not root or not ns.Summit.Allowed() then return end
-    local invite=SummitAction(MenuMember(context))
+    local m,name=MenuMember(context)
+    local invite=SummitAction(m or name and {fullName=name})
     if invite then
       root:CreateDivider()
       root:CreateButton("Invite Summit Roll",invite)
     end
   end
-  for _,tag in ipairs({"PLAYER","CHAT_ROSTER","FRIEND","PARTY","RAID_PLAYER","RAID","COMMUNITIES_WOW_MEMBER","GUILD"}) do
+  for _,tag in ipairs({"PLAYER","CHAT_ROSTER","CHAT_PLAYER","FRIEND","PARTY","RAID_PLAYER","RAID",
+      "COMMUNITIES_WOW_MEMBER","GUILD","GUILD_MEMBER","TARGET","FOCUS","RECENT_ALLY"}) do
     pcall(menu.ModifyMenu,"MENU_UNIT_"..tag,addInvite)
   end
   pcall(menu.ModifyMenu, "MENU_UNIT_COMMUNITIES_GUILD_MEMBER", function(_, root, context)
